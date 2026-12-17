@@ -1,0 +1,206 @@
+﻿// Nebenaufträge und Ruhm laufen unabhängig von der Hauptgeschichte.
+const ranks=[
+  [0,'Landratte'],[30,'Matrose'],[90,'Bootsmann'],[220,'Steuermann'],
+  [380,'Kapitän'],[600,'Kommodore'],[900,'Admiral']
+];
+const contractLevel=2,contractPenalty=10;
+const [contractFame,contractRank]=ranks[contractLevel-1];
+const rankLevel=()=>ranks.filter(([threshold])=>player.fame>=threshold).length;
+const rankTitle=()=>ranks[rankLevel()-1]?.[1]??'Verrufen';
+function adventureState(){
+  return {
+    exploration:explorationState(),fame:0,completed:0,contract:null,hazard:null,seaTimer:12+Math.random()*10,
+    offerSeed:Math.floor(Math.random()*4294967296),
+    markets:ports.map(port=>port.supply.map(stock=>{
+      const spread=Math.max(1,Math.floor(stock*.16));
+      return Math.max(1,stock+Math.floor(Math.random()*(2*spread+1))-spread);
+    }))
+  };
+}
+// Nur die Zeit auf See verändert die Hafenlager. Verkäufe dürfen den Normalbestand übersteigen.
+function updateMarkets(){
+  for(const port of ports){
+    const stock=player.markets[port.id];
+    port.supply.forEach((normal,i)=>{
+      const step=normal>=16?2:1;
+      const gap=normal-stock[i];
+      if(gap){
+        stock[i]+=Math.sign(gap)*Math.min(step,Math.abs(gap));
+      }else{
+        stock[i]=Math.max(0,stock[i]+Math.floor(Math.random()*3)-1);
+      }
+    });
+  }
+}
+function fameChange(points){
+  const before=rankLevel();
+  player.fame+=points;
+  const change=rankLevel()!==before?' · Neuer Rang '+rankTitle():'';
+  return (points>0?'+':'')+points+' Ruhm'+change;
+}
+const passengers=['Dr. Vega','Isabel Marín','Tomás Vidal','Clara Font','Leon Duarte','Emilia Cruz'];
+const pirates=['Inés Nachtwind','Käpt’n Moray','Lucía Sturm','Silas Schwarzflut','Bruno Riff','Ana Nebelklinge'];
+const searchAreas=[
+  {x:738,y:614,dir:'südöstlich von'},{x:1180,y:736,dir:'südöstlich von'},
+  {x:150,y:830,dir:'westlich von'},{x:1045,y:225,dir:'westlich von'},{x:1480,y:828,dir:'östlich von'}
+];
+const jobTitles={freight:'Frachtauftrag',passage:'Passagierfahrt',bounty:'Kopfgeld'};
+const freight=()=>player.contract?.kind==='freight'?player.contract:null;
+const shortfall=job=>Math.max(0,job.amount-job.loaded);
+const deliveryReady=job=>job.stage==='back'||job.kind==='passage'||(job.kind==='freight'&&shortfall(job)<=player.goods[job.item]);
+function offers(from){
+  if(rankLevel()<contractLevel)return [];
+  // Pro Spieltag und nach jeder Erledigung neue Angebote. Menüwechsel würfelt sie nicht neu.
+  const day=Math.floor(player.time/60);
+  const rand=randomSeed(player.offerSeed^Math.imul(day,0x9e3779b9)^Math.imul(from.id+1,0x85ebca6b)^Math.imul(player.completed,0x27d4eb2d));
+  const pickIndex=n=>Math.floor(rand()*n);
+  const first=pickIndex(ports.length-1);
+  const bonus=1+Math.max(0,rankLevel()-1)*.05;
+  function job(kind,offset,gold,fame){
+    const to=(from.id+1+(first+offset)%(ports.length-1))%ports.length;
+    return {kind,from:from.id,to,gold:round((gold+dist(from,ports[to])*.05)*bonus),fame};
+  }
+  const trip=job('passage',1,50,20);
+  trip.seconds=12+Math.ceil(dist(from.dock,ports[trip.to].dock)/55);
+  trip.name=passengers[pickIndex(passengers.length)];
+  const pool=[
+    {...job('freight',0,40,15),item:pickIndex(goods.length),amount:6+2*pickIndex(4)},
+    trip,
+    {...job('bounty',2,90,40),name:pirates[pickIndex(pirates.length)]},
+    ...islandOffers(from,pickIndex)
+  ];
+  const result=pool.splice(pickIndex(pool.length),1);
+  if(from.major&&rand()<.5)result.push(pool[pickIndex(pool.length)]);
+  return result;
+}
+function takeContract(index){
+  if(!port||player.contract)return;
+  const job=offers(port)[index];
+  if(!job)return;
+  if(job.kind==='freight'){
+    if(cargo()+job.amount>capacity())return;
+    job.loaded=job.amount;
+  }else if(job.kind==='passage'){
+    job.deadline=player.time+job.seconds;
+  }else if(job.kind==='bounty'){
+    const area=searchAreas[job.to];
+    const home={x:area.x+round(Math.random()*48)-24,y:area.y+round(Math.random()*40)-20};
+    const hp=pirateStrength('bounty',rankLevel());
+    player.ships.push({id:nextShipId(),type:'bounty',name:job.name,...home,home,
+      hp,max:hp,face:-1,cd:.7,respawn:0});
+  }
+  player.contract=job;
+  portNotice='Auftrag angenommen';
+  sound('port');showPort();
+}
+function clearContract(){
+  const special=s=>s.type==='bounty'||s.type==='guard';
+  player.ships=player.ships.filter(s=>!special(s));
+  shots=shots.filter(s=>!special(s.b));
+  if(target&&special(target))stop();
+  player.contract=null;
+}
+function failContract(){
+  if(!player.contract)return '';
+  clearContract();
+  fameChange(-contractPenalty);
+  sound('alert');
+  return '-'+contractPenalty+' Ruhm!';
+}
+function finishContract(){
+  const job=player.contract;
+  player.gold+=job.gold;
+  player.completed++;
+  clearContract();
+  sound('coin');
+  const renown=fameChange(job.fame);
+  const piece=job.kind==='bounty'||islandJobs[job.kind]?fragment():'';
+  return jobTitles[job.kind]+' erfüllt · +'+job.gold+' Gold · '+renown+piece;
+}
+function deliver(){
+  const job=player.contract;
+  if(!job||job.to!==port.id||!deliveryReady(job))return;
+  if(job.kind==='freight')player.goods[job.item]-=shortfall(job);
+  portNotice=finishContract();
+  tab=port.major?'governor':'bar';
+}
+function timeLeft(job){
+  return Math.max(0,Math.ceil(job.deadline-player.time));
+}
+function jobGoal(job){
+  if(islandJobs[job.kind])return islandGoal(job);
+  const town=ports[job.to].name;
+  if(job.kind==='freight')return job.loaded+'/'+job.amount+' '+goods[job.item]+' nach '+town;
+  if(job.kind==='passage')return town+' · '+timeLeft(job)+' s';
+  return 'Finde '+job.name;
+}
+function jobDescription(job){
+  if(islandJobs[job.kind])return islandStory(job);
+  const town=ports[job.to].name;
+  if(job.kind==='passage')return 'Bring '+job.name+' nach '+town+'. '+(job.deadline?'Noch '+timeLeft(job):'Zeitlimit '+job.seconds)+' Sekunden.';
+  if(job.kind==='bounty')return 'Suche '+job.name+' '+searchAreas[job.to].dir+' '+town+'. Achte auf violette Segel.';
+  let info='Bring '+job.amount+' × '+goods[job.item]+' nach '+town+'. ';
+  if(job.loaded==null)return info+'Die Ware wird gestellt.';
+  const missing=shortfall(job);
+  if(!missing)return info+'Die Ladung ist versiegelt.';
+  return info+'Du brauchst '+missing+' × '+goods[job.item]+' als Ersatz. An Bord hast du '+player.goods[job.item]+'.';
+}
+function jobReward(job){return job.gold+' Gold · '+job.fame+' Ruhm'}
+
+function checkPassage(){
+  const p=player;
+  if(p.contract?.kind==='passage'&&p.time>=p.contract.deadline){
+    toast(failContract());
+    save();
+  }
+}
+// Beide Gefahren teilen sich Vorwarnzeit, Trefferzone und Schadensregeln.
+const strikeRadius=63,strikeTime=1.35,hazardDuration=3.1;
+function seaEncounter(dt,oldX,oldY){
+  const p=player,hazard=p.hazard;
+  if(!hazard){
+    if(!p.moving||ports.some(i=>dist(p,i.dock)<85))return;
+    p.seaTimer-=dt;
+    if(p.seaTimer>0)return;
+    const dx=p.x-oldX,dy=p.y-oldY;
+    const len=Math.hypot(dx,dy);
+    if(!len)return;
+    const kind=Math.random()<.5?'kraken':'storm';
+    const extra=kind==='storm'&&hasRelic(0)?.6:0;
+    const lead=speed()*(1.25+extra);
+    const spot={x:p.x+dx/len*lead,y:p.y+dy/len*lead};
+    if(!clearPath(p,spot)||ports.some(i=>dist(spot,i.dock)<95))return;
+    p.hazard={kind,...spot,age:-extra,struck:false};
+    p.seaTimer=16+Math.random()*22;
+    toast(kind==='storm'?'Sturm voraus!':'Kraken voraus! Weiche dem Strudel aus.');
+    sound('alert');
+    return;
+  }
+  hazard.age+=dt;
+  if(hazard.age>=strikeTime&&!hazard.struck){
+    hazard.struck=true;
+    const storm=hazard.kind==='storm';
+    if(dist(p,hazard)<=strikeRadius){
+      const lost=loseCargo(1+Math.floor(Math.random()*3));
+      const damage=hullDamage(Math.round(maxHP()*(.25+Math.random()*.1)));
+      p.hp=Math.max(0,p.hp-damage);
+      burst(p.x,p.y,25);sound('hit');damageTime=.38;
+      const message=(storm?'Sturmschaden':'Krakenangriff')+' · −'+damage+' Rumpf'+(lost?' · −'+lost+' Fracht':'');
+      if(!p.hp){defeat(message);return}
+      toast(message);
+    }else toast(storm?'Dem Sturm entkommen!':'Dem Kraken entkommen!');
+    save();
+  }
+  if(hazard.age>hazardDuration)p.hazard=null;
+}
+function loseCargo(amount){
+  const job=freight();
+  const lost=Math.min(amount,cargo());
+  for(let n=0;n<lost;n++){
+    let idx=Math.floor(Math.random()*cargo());
+    const item=player.goods.findIndex(count=>(idx-=count)<0);
+    if(item<0)job.loaded--;
+    else player.goods[item]--;
+  }
+  return lost;
+}

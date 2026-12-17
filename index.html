@@ -1,0 +1,49 @@
+﻿<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#091c30">
+  <title>Kaperwind – Piratenabenteuer</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="icon" href="data:,">
+</head>
+<body>
+  <main id="game">
+    <canvas id="ocean" aria-label="Seekarte. Klicke zum Segeln oder steuere mit den Pfeiltasten."></canvas>
+    <div id="labels"></div>
+    <header>
+      <div class="brand"><i data-art="logo"></i>Kaperwind</div>
+      <div class="stats">
+        <div class="stat"><i data-art="gold"></i><div><small>Gold</small><strong id="gold"></strong></div></div>
+        <div class="stat"><i data-art="crate"></i><div><small>Fracht</small><strong id="cargo"></strong></div></div>
+        <div class="stat"><i data-art="heart"></i><div><small>Rumpf</small><strong id="hp"></strong><div class="gauge"><div id="life"></div></div></div></div>
+        <button id="renown" class="stat" title="Ruhm und Ränge"><i data-art="medal"></i><div><small>Ruhm</small><strong id="fame"></strong><span id="rank"></span></div></button>
+        <div class="stat"><i data-art="sun"></i><div><small>Tag</small><strong id="day"></strong></div></div>
+      </div>
+      <div class="tools">
+        <button id="sound" title="Ton" aria-label="Ton"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z" fill="currentColor"/><path id="waves" d="M16 8q4 4 0 8m3-11q7 7 0 14"/><path id="mute" d="M17 9l5 6m-5 0l5-6"/></svg></button>
+        <button id="help" title="Spielhilfe (H)" aria-label="Spielhilfe">?</button>
+        <button id="pause" title="Pause (Esc)" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="4"/></svg></button>
+      </div>
+    </header>
+    <button class="panel" id="quest"><i data-art="captain"></i><div><small id="questTitle">Auftrag</small><span id="objective"></span></div></button>
+    <div id="actions">
+      <button id="fire" class="panel"><i data-art="cannon"></i>Feuern<kbd>Leertaste</kbd></button>
+      <button id="dock" class="panel"><i data-art="anchor"></i><span id="dockText">Anlegen</span><kbd>E</kbd></button>
+      <button id="map" class="panel"><i data-art="map"></i>Karte<kbd>M</kbd></button>
+    </div>
+    <button id="rose" data-art="compass" title="Seekarte" aria-label="Seekarte"></button>
+    <div id="toast" role="status"></div>
+  </main>
+  <dialog id="dialog"></dialog>
+  <script src="art.js"></script>
+  <script src="sea.js?v=landschaft-20261217b"></script>
+  <script src="adventures.js"></script>
+  <script src="exploration.js"></script>
+  <script src="atlas.js"></script>
+  <script src="career.js"></script>
+  <script src="game.js?v=salve-5grad"></script>
+  <script src="ui.js?v=teure-ausbauten"></script>
+</body>
+</html>
