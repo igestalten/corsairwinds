@@ -1,7 +1,7 @@
 // Nebenaufträge und Ruhm laufen unabhängig von der Hauptgeschichte.
 const ranks=[
-  [0,'Landlubber'],[30,'Sailor'],[90,'Boatswain'],[220,'Helmsman'],
-  [380,'Captain'],[600,'Commodore'],[900,'Admiral']
+  [0,'Landlubber'],[35,'Sailor'],[105,'Boatswain'],[250,'Helmsman'],
+  [430,'Captain'],[675,'Commodore'],[1000,'Admiral']
 ];
 const contractLevel=2,contractPenalty=10;
 const [contractFame,contractRank]=ranks[contractLevel-1];
@@ -121,7 +121,7 @@ function finishContract(){
 function deliver(){
   const job=player.contract;
   if(!job||job.to!==port.id||!deliveryReady(job))return;
-  if(job.kind==='freight')player.goods[job.item]-=shortfall(job);
+  if(job.kind==='freight')removeCargo(job.item,shortfall(job));
   portNotice=finishContract();
   tab=port.major?'governor':'bar';
 }
@@ -201,7 +201,7 @@ function loseCargo(amount){
     let idx=Math.floor(Math.random()*cargo());
     const item=player.goods.findIndex(count=>(idx-=count)<0);
     if(item<0)job.loaded--;
-    else player.goods[item]--;
+    else removeCargo(item,1);
   }
   return lost;
 }

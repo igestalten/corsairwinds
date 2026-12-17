@@ -23,8 +23,8 @@ const trials=[
   },
   {
     title:'Silk for the Fleet',done:c=>c.silk>=12,
-    goal:c=>'Sell silk at Port Sol · '+c.silk+'/12',
-    detail:()=>'The fleet needs new signal flags. Sell twelve bales of silk at Port Sol’s market. You can deliver them over several voyages.'
+    goal:c=>'Sell imported silk at Port Sol · '+c.silk+'/12',
+    detail:()=>'The fleet needs new signal flags. Bring in twelve bales of silk from elsewhere and sell them at Port Sol’s market. You can deliver them over several voyages.'
   },
   {
     title:'Safe Trade Routes',done:c=>c.pirates>=4,

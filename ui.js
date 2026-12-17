@@ -88,6 +88,7 @@ function defeat(cause=''){
   const failure=failContract();
   const cargoLost=player.goods.reduce((sum,n)=>sum+n,0);
   player.goods=player.goods.map(()=>0);
+  player.portSolSilk=0;
   const lost=Math.floor(player.gold*(hasRelic(3)?.25:.5));
   player.gold-=lost;
   let demotion='';
@@ -124,10 +125,10 @@ function openPort(i){
   progress();showPort();
 }
 const upgrades=[
-  ['Guns','cannon','Damage',20,10,[400,1100,2600]],
-  ['Sails','ship','Speed',baseSpeed,sailBoost,[400,1050,2500]],
-  ['Cargo Hold','crate','Slots',24,12,[450,1200,2800]],
-  ['Hull','heart','Strength',100,40,[450,1250,3000]]
+  ['Guns','cannon','Damage',20,10,[320,880,2100]],
+  ['Sails','ship','Speed',baseSpeed,sailBoost,[320,850,2000]],
+  ['Cargo Hold','crate','Slots',24,12,[360,960,2250]],
+  ['Hull','heart','Strength',100,40,[360,1000,2400]]
 ];
 function shipyardView(){
   const p=player,type=shipTypes[p.shipType],stats=shipStats(),frame=Math.floor(clock*6)%4;
@@ -197,11 +198,13 @@ function trade(action,i){
     if(!limit)return;
     const n=action==='buy'?1:limit;
     stock[i]-=n;p.goods[i]+=n;p.gold-=cost*n;
+    if(port.id===0&&i===silkItem)p.portSolSilk+=n;
   }else if(action==='sell'||action==='all'){
     if(!p.goods[i])return;
     const n=action==='all'?p.goods[i]:1;
-    stock[i]+=n;p.goods[i]-=n;p.gold+=n*(cost-2);p.sold+=n;
-    if(port.id===0&&i===2&&rankLevel()>=4)p.career.silk+=n;
+    const imported=removeCargo(i,n);
+    stock[i]+=n;p.gold+=n*(cost-2);p.sold+=n;
+    if(port.id===0&&i===silkItem&&rankLevel()>=4)p.career.silk+=imported;
   }else if(action==='upgrade'){
     const upgrade=upgrades[i],level=p.level[i],fee=Math.round(upgrade[5][level]*(1+p.shipType*.4));
     if(!port.major||level>=3||p.gold<fee)return;

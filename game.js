@@ -10,6 +10,7 @@ if(testCorsairMode){
   cleanUrl.searchParams.delete('test');
   history.replaceState(null,'',cleanUrl.pathname+cleanUrl.search+cleanUrl.hash);
 }
+const silkItem=2;
 const hulls=[
   {name:'Sloop',stages:[
     {hp:100,cargo:24,speed:64,damage:20},
@@ -71,7 +72,7 @@ function pirateStrength(type,rank=1,shipClass=0,refit=0,captain=player){
 }
 function newGame(){
   const starter={shipType:0,level:[0,0,0,0]};
-  return {...adventureState(),x:800,y:540,face:1,gold:350,goods:[5,0,0,0],hp:100,...starter,
+  return {...adventureState(),x:800,y:540,face:1,gold:350,goods:[5,0,0,0],portSolSilk:0,hp:100,...starter,
     time:0,career:newCareer(),introSeen:false,kills:0,lastPort:0,sold:0,started:false,
     ships:[[934,448],[432,670],[699,228],[1260,650],[980,812],[328,550],[1360,350],
       [679,628,'merchant'],[524,257,'merchant'],[1225,768,'merchant']].map(([x,y,type='enemy'],id)=>{
@@ -83,7 +84,7 @@ function newGame(){
 }
 function corsairTestSave(){
   const p=newGame();
-  p.introSeen=true;p.fame=900;p.gold=10000;p.level=[3,3,3,3];p.shipType=2;p.hp=275;
+  p.introSeen=true;p.fame=ranks[ranks.length-1][0];p.gold=10000;p.level=[3,3,3,3];p.shipType=2;p.hp=275;
   p.goods=goods.map(()=>0);p.x=785;p.y=485;p.started=false;p.seaTimer=999;
   Object.assign(p.career,{stage:'boss',sol:true,isles:wilds.map(i=>i.id),silk:12,pirates:4,legend:true,seals:ports.map(i=>i.id)});
   const id=Math.max(...p.ships.map(s=>s.id))+1;
@@ -101,6 +102,7 @@ function loadGame(){
     if(Array.isArray(p?.ships)&&Array.isArray(p.loot)&&p.level?.length===4&&
        p.goods?.length===goods.length&&p.markets?.length===ports.length&&
        p.markets.every(stock=>stock?.length===goods.length)&&'hazard' in p){
+      p.portSolSilk=clamp(p.portSolSilk??0,0,p.goods[silkItem]);
       p.shipType??=(p.shipProgress>=7?2:p.shipProgress>=4?1:0);
       p.shipType=clamp(Math.floor(p.shipType),0,2);
       p.level=(p.level||[0,0,0,0]).slice(0,4);while(p.level.length<4)p.level.push(0);
@@ -153,6 +155,14 @@ function save(){
 const capacity=()=>currentHull().cargo+(hasRelic(2)?5:0);
 const maxHP=()=>currentHull().hp;
 const cargo=()=>player.goods.reduce((a,b)=>a+b,0)+(freight()?.loaded??0);
+// Consume Port Sol silk first so it never counts as imported silk.
+function removeCargo(item,amount){
+  player.goods[item]-=amount;
+  if(item!==silkItem)return amount;
+  const localSilk=Math.min(amount,player.portSolSilk);
+  player.portSolSilk-=localSilk;
+  return amount-localSilk;
+}
 const speed=()=>currentHull().speed;
 const closest=(list,from=player)=>list.reduce((a,b)=>!a||dist(from,b)<dist(from,a)?b:a,null);
 const nextShipId=()=>1+Math.max(...player.ships.map(s=>s.id));
