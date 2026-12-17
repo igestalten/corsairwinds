@@ -26,7 +26,7 @@ function drawCoast(i){
   const j=missionAshore(i),s=player.exploration.sites[i.id];
   const kind=j?.kind==='voyage'?(j.stage==='out'?'ruins':'raid'):j?.kind||(!s?.until&&s?.kind);
   drawLandmark(g,kind);
-  g.drawImage(fleet.player[0],232,58,50,45);
+  g.drawImage(fleet.player[player.shipType][Math.min(2,player.level[3])][0],232,58,50,45);
 }
 function drawLandmark(g,kind){
   if(!kind||kind==='beach')return;
@@ -60,7 +60,7 @@ function drawLandmark(g,kind){
   }
 }
 function atlasTabs(active){
-  return '<div class="tabs atlas">'+[['map','Häfen'],['islands','Inseln'],['treasure','Schatzkarte · '+player.exploration.pieces+'/4']]
+  return '<div class="tabs atlas">'+[['map','Ports'],['islands','Islands'],['treasure','Treasure Map · '+player.exploration.pieces+'/4']]
     .map(([id,label])=>button(label,id,false,id===active?'active':'')).join('')+'</div>';
 }
 function nearShore(){
@@ -84,14 +84,14 @@ function islandIndex(){
 }
 function treasureView(){
   const e=player.exploration;
-  let info='Suche in Ruinen und Hütten, bei Fremden in Bars und auf Kopfgeldjagd. Auch Inselaufträge bringen Kartenstücke.';
-  if(e.pieces===4)info='Vergleiche die Küste mit der Seekarte. Lande auf der passenden Insel und grabe nach dem Schatz.';
-  else if(rankLevel()<3)info='Ab Stufe 3 (Bootsmann) kannst du Kartenstücke finden.';
+  let info='Search ruins and huts, talk to strangers in taverns, or hunt bounties. Island contracts can also earn you map pieces.';
+  if(e.pieces===4)info='Match the coastline to the sea chart. Go ashore on the right island and dig for treasure.';
+  else if(rankLevel()<3)info='You can find map pieces from rank 3 (Boatswain).';
   const equipment=e.relics.map(n=>'<div class="shore">'+img(relics[n][2])+'<div><b>'+relics[n][0]+'</b><p>'+relics[n][1]+'</p></div></div>').join('');
-  show('treasure','Schatzkarte',atlasTabs('treasure')+
-    '<canvas id="parchment" width="360" height="200" aria-label="Schatzkarte aus vier Teilen"></canvas>'+
-    '<p>'+info+'</p><div class="spread"><small>Schätze geborgen · '+e.treasures+'</small>'+
-    (ashore?button('Zum Strand','shore'):button('Weitersegeln','close'))+'</div>'+equipment,'chest');
+  show('treasure','Treasure Map',atlasTabs('treasure')+
+    '<canvas id="parchment" width="360" height="200" aria-label="Treasure map in four pieces"></canvas>'+
+    '<p>'+info+'</p><div class="spread"><small>Treasures recovered · '+e.treasures+'</small>'+
+    (ashore?button('To the Beach','shore'):button('Keep Sailing','close'))+'</div>'+equipment,'chest');
   drawParchment(e);
 }
 function drawParchment(e){
@@ -164,7 +164,7 @@ function drawParchment(e){
 let hoveredIsland=null;
 function drawShoreLabel(){
   const near=nearShore(),i=hoveredIsland||near;
-  setText('dockText',near?'An Land':'Anlegen');
+  setText('dockText',near?'Go Ashore':'Dock');
   if(!i)return;
   ctx.font='bold 11px Georgia';ctx.textAlign='center';ctx.lineWidth=3;
   const x=clamp(i.x,cx+53,cx+vw-53),y=Math.max(cy+18,i.y-i.h-25);

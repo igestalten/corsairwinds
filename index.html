@@ -1,49 +1,50 @@
-﻿<!doctype html>
-<html lang="de">
+<!doctype html>
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#091c30">
-  <title>Kaperwind – Piratenabenteuer</title>
-  <link rel="stylesheet" href="style.css">
+  <title>Corsair Winds – Pirate Adventure</title>
+  <link rel="stylesheet" href="style.css?v=harbor3">
   <link rel="icon" href="data:,">
 </head>
 <body>
   <main id="game">
-    <canvas id="ocean" aria-label="Seekarte. Klicke zum Segeln oder steuere mit den Pfeiltasten."></canvas>
+    <canvas id="ocean" aria-label="Sea chart. Click to sail or steer with the arrow keys."></canvas>
     <div id="labels"></div>
     <header>
-      <div class="brand"><i data-art="logo"></i>Kaperwind</div>
+      <div class="brand"><i data-art="logo"></i>Corsair Winds</div>
       <div class="stats">
         <div class="stat"><i data-art="gold"></i><div><small>Gold</small><strong id="gold"></strong></div></div>
-        <div class="stat"><i data-art="crate"></i><div><small>Fracht</small><strong id="cargo"></strong></div></div>
-        <div class="stat"><i data-art="heart"></i><div><small>Rumpf</small><strong id="hp"></strong><div class="gauge"><div id="life"></div></div></div></div>
-        <button id="renown" class="stat" title="Ruhm und Ränge"><i data-art="medal"></i><div><small>Ruhm</small><strong id="fame"></strong><span id="rank"></span></div></button>
-        <div class="stat"><i data-art="sun"></i><div><small>Tag</small><strong id="day"></strong></div></div>
+        <div class="stat"><i data-art="crate"></i><div><small>Cargo</small><strong id="cargo"></strong></div></div>
+        <div class="stat"><i data-art="heart"></i><div><small>Hull</small><strong id="hp"></strong><div class="gauge"><div id="life"></div></div></div></div>
+        <button id="renown" class="stat" title="Reputation and ranks"><i data-art="medal"></i><div><small>Reputation</small><strong id="fame"></strong><span id="rank"></span></div></button>
+        <div class="stat"><i data-art="sun"></i><div><small>Day</small><strong id="day"></strong></div></div>
       </div>
       <div class="tools">
-        <button id="sound" title="Ton" aria-label="Ton"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z" fill="currentColor"/><path id="waves" d="M16 8q4 4 0 8m3-11q7 7 0 14"/><path id="mute" d="M17 9l5 6m-5 0l5-6"/></svg></button>
-        <button id="help" title="Spielhilfe (H)" aria-label="Spielhilfe">?</button>
+        <button id="sound" title="Sound" aria-label="Sound"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z" fill="currentColor"/><path id="waves" d="M16 8q4 4 0 8m3-11q7 7 0 14"/><path id="mute" d="M17 9l5 6m-5 0l5-6"/></svg></button>
+        <button id="help" title="Help (H)" aria-label="Help">?</button>
         <button id="pause" title="Pause (Esc)" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="4"/></svg></button>
       </div>
     </header>
-    <button class="panel" id="quest"><i data-art="captain"></i><div><small id="questTitle">Auftrag</small><span id="objective"></span></div></button>
+    <button class="panel" id="quest"><i data-art="captain"></i><div><small id="questTitle">Contract</small><span id="objective"></span></div></button>
     <div id="actions">
-      <button id="fire" class="panel"><i data-art="cannon"></i>Feuern<kbd>Leertaste</kbd></button>
-      <button id="dock" class="panel"><i data-art="anchor"></i><span id="dockText">Anlegen</span><kbd>E</kbd></button>
-      <button id="map" class="panel"><i data-art="map"></i>Karte<kbd>M</kbd></button>
+      <button id="fire" class="panel"><i data-art="cannon"></i>Fire<kbd>Space</kbd></button>
+      <button id="dock" class="panel"><i data-art="anchor"></i><span id="dockText">Dock</span><kbd>E</kbd></button>
+      <button id="map" class="panel"><i data-art="map"></i>Map<kbd>M</kbd></button>
     </div>
-    <button id="rose" data-art="compass" title="Seekarte" aria-label="Seekarte"></button>
+    <button id="rose" data-art="compass" title="Sea Chart" aria-label="Sea Chart"></button>
     <div id="toast" role="status"></div>
   </main>
   <dialog id="dialog"></dialog>
-  <script src="art.js"></script>
-  <script src="sea.js?v=landschaft-20261217b"></script>
-  <script src="adventures.js"></script>
-  <script src="exploration.js"></script>
-  <script src="atlas.js"></script>
-  <script src="career.js"></script>
-  <script src="game.js?v=salve-5grad"></script>
-  <script src="ui.js?v=teure-ausbauten"></script>
+  <dialog id="occasion" aria-labelledby="occasionTitle"></dialog>
+  <script src="art.js?v=ranks-png"></script>
+  <script src="sea.js?v=english1"></script>
+  <script src="adventures.js?v=english2"></script>
+  <script src="exploration.js?v=english2"></script>
+  <script src="atlas.js?v=english1"></script>
+  <script src="career.js?v=english2"></script>
+  <script src="game.js?v=english1"></script>
+  <script src="ui.js?v=corsair-winds"></script>
 </body>
 </html>

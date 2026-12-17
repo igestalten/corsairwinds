@@ -1,11 +1,11 @@
 ﻿const W=1600,H=1080;
-const goods=['Kaffee','Rum','Seide','Smaragde'], icons=['coffee','rum','silk','gem'];
+const goods=['Coffee','Rum','Silk','Emeralds'], icons=['coffee','rum','silk','gem'];
 // Mittelpunkt, Radien, Name, Flagge, Stückpreise, typische Vorräte und örtliche Anlaufstelle.
 const islands=[
   [589,450,98,53,'Port Sol','#e43c29',[32,12,39,155],[21,40,17,2],'Salazar'],
-  [1027,573,77,43,'Santa Clara','#2373df',[17,23,48,225],[13,10,3,1],null,'Zum blauen Anker'],
-  [312,800,102,67,'Las Palmas','#ffb520',[24,21,24,260],[6,7,16,1],null,'Zur goldenen Palme'],
-  [1202,219,92,55,'Bellevue','#af4ee4',[12,27,60,185],[19,4,3,1],null,'Zur Meerjungfrau'],
+  [1027,573,77,43,'Santa Clara','#2373df',[17,23,48,225],[13,10,3,1],null,'The Blue Anchor'],
+  [312,800,102,67,'Las Palmas','#ffb520',[24,21,24,260],[6,7,16,1],null,'The Golden Palm'],
+  [1202,219,92,55,'Bellevue','#af4ee4',[12,27,60,185],[19,4,3,1],null,'The Mermaid'],
   [1312,856,94,58,'Porto Verde','#21b274',[26,33,49,115],[27,16,20,4],'Costa'],
   [602,713,82,47],[1066,349,67,38],[481,549,28,17],[855,254,90,54],
   [310,351,55,34],[231,227,71,41],[169,591,46,26],[1352,457,86,63],
@@ -17,11 +17,11 @@ const islands=[
 }));
 const ports=islands.filter(i=>i.name);
 const sea=surface(W,H), {box:dot,line:stroke,oval:disc,poly:shape}=painter(sea);
-const landscapeSeed=20261217;
+const landscapeSeed=7241;
 const rng=randomSeed(landscapeSeed),rnd=n=>Math.floor(rng()*n),pick=a=>a[rnd(a.length)];
 const land=new Uint8Array(W*H);
 function noise(x,y){
-  let h=(Math.imul(x,374761393)+Math.imul(y,668265263)+Math.imul(landscapeSeed,1442695041))|0;
+  let h=(Math.imul(x,374761393)+Math.imul(y,668265263))|0;
   h=Math.imul(h^(h>>>13),1274126177);
   return ((h^(h>>>16))>>>0)/4294967296;
 }

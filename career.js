@@ -7,39 +7,39 @@ function recordVisit(list,place){
 }
 const trials=[
   {
-    title:'Erste Fahrt',done:c=>c.sol&&player.sold>=5&&player.level.some(Boolean),
-    goal:c=>!c.sol?'Lege in Port Sol an.':player.sold<5?'Verkaufe Waren · '+player.sold+'/5':'Rüste dein Schiff aus.',
-    detail:()=>'Lege in Port Sol an, verkaufe insgesamt fünf Waren und kaufe eine Verbesserung in einer Werft.'
+    title:'First Voyage',done:c=>c.sol&&player.sold>=5&&(player.shipType>0||player.level.some(Boolean)),
+    goal:c=>!c.sol?'Dock at Port Sol.':player.sold<5?'Sell goods · '+player.sold+'/5':'Upgrade your ship.',
+    detail:()=>'Dock at Port Sol, sell five units of cargo, and buy an upgrade at a shipyard.'
   },
   {
-    title:'Ein guter Ruf',done:()=>player.completed>=2,
-    goal:()=>'Erfülle Aufträge · '+player.completed+'/2',
-    detail:()=>'Die Hafenmeister suchen verlässliche Kapitäne. Erledige zwei Aufträge aus der Bar, vom Gouverneur oder von einer Insel.'
+    title:'A Good Reputation',done:()=>player.completed>=2,
+    goal:()=>'Complete contracts · '+player.completed+'/2',
+    detail:()=>'The harbormasters need dependable captains. Complete two contracts from a tavern, a governor, or an island.'
   },
   {
-    title:'Weiße Flecken',done:c=>c.isles.length>=3,
-    goal:c=>'Erkunde Inseln · '+c.isles.length+'/3',
-    detail:c=>'Gehe auf drei verschiedenen kleinen Inseln an Land.'+(c.isles.length?' Bereits besucht: '+c.isles.map(id=>islands[id].name).join(', ')+'.':'')
+    title:'Uncharted Shores',done:c=>c.isles.length>=3,
+    goal:c=>'Explore islands · '+c.isles.length+'/3',
+    detail:c=>'Go ashore on three different small islands.'+(c.isles.length?' Visited: '+c.isles.map(id=>islands[id].name).join(', ')+'.':'')
   },
   {
-    title:'Seide für die Flotte',done:c=>c.silk>=12,
-    goal:c=>'Seide in Port Sol verkaufen · '+c.silk+'/12',
-    detail:()=>'Die Flotte braucht neue Signalflaggen. Verkaufe zwölf Ballen Seide auf dem Markt von Port Sol. Du kannst sie in mehreren Fahrten liefern.'
+    title:'Silk for the Fleet',done:c=>c.silk>=12,
+    goal:c=>'Sell silk at Port Sol · '+c.silk+'/12',
+    detail:()=>'The fleet needs new signal flags. Sell twelve bales of silk at Port Sol’s market. You can deliver them over several voyages.'
   },
   {
-    title:'Freie Handelswege',done:c=>c.pirates>=4,
-    goal:c=>'Besiege Piraten · '+c.pirates+'/4',
-    detail:()=>'Befreie die Handelswege von vier Piratenschiffen. Gesuchte Piraten und die Nachtwache zählen mit.'
+    title:'Safe Trade Routes',done:c=>c.pirates>=4,
+    goal:c=>'Defeat pirates · '+c.pirates+'/4',
+    detail:()=>'Clear four pirate ships from the trade routes. Wanted pirates and the Night Watch count.'
   },
   {
-    title:'Gold der Tiefe',done:c=>c.legend,
-    goal:()=>'Hebe einen legendären Schatz.',
-    detail:()=>'Setze vier Kartenstücke zusammen und grabe auf der richtigen Insel. Ab dem Rang Kommodore ist jeder neu gehobene Schatz legendär.'
+    title:'Gold of the Deep',done:c=>c.legend,
+    goal:()=>'Recover a legendary treasure.',
+    detail:()=>'Assemble four map pieces and dig on the right island. From the rank of Commodore, every treasure you unearth is legendary.'
   },
   {
-    title:'Der Bund der Häfen',done:c=>c.seals.length===ports.length,
-    goal:c=>'Sammle Hafensiegel · '+c.seals.length+'/'+ports.length,
-    detail:c=>'Schließe als Admiral ein Bündnis mit allen fünf Häfen. Beim Anlegen bekommst du das jeweilige Siegel. Noch offen: '+ports.filter(p=>!c.seals.includes(p.id)).map(p=>p.name).join(', ')+'.'
+    title:'The League of Ports',done:c=>c.seals.length===ports.length,
+    goal:c=>'Collect port seals · '+c.seals.length+'/'+ports.length,
+    detail:c=>'As Admiral, forge an alliance with all five ports. Dock at each port to collect its seal. Still needed: '+ports.filter(p=>!c.seals.includes(p.id)).map(p=>p.name).join(', ')+'.'
   }
 ];
 function pendingTrial(){
@@ -48,12 +48,12 @@ function pendingTrial(){
 }
 function careerGoal(){
   const c=player.career;
-  if(c.stage==='boss')return ['Letztes Gefecht','Besiege den Roten Korsaren.'];
-  if(c.stage!=='tasks')return ['Legende der See','Freie Fahrt auf allen Meeren!'];
+  if(c.stage==='boss')return ['Final Battle','Defeat the Red Corsair.'];
+  if(c.stage!=='tasks')return ['Legend of the Seas','The seas are yours to sail!'];
   const i=pendingTrial();
   if(i>=0)return [trials[i].title,trials[i].goal(c)];
   const next=ranks[rankLevel()];
-  return next?['Nächster Rang',next[1]+' · noch '+(next[0]-player.fame)+' Ruhm']:['Admiral','Alle Rangaufgaben erfüllt.'];
+  return next?['Next Rank',next[1]+' · '+(next[0]-player.fame)+' reputation to go']:['Admiral','All rank challenges complete.'];
 }
 function currentGoal(){
   const j=player.contract;
@@ -64,8 +64,8 @@ function progress(){
   if(c.stage!=='tasks'||rankLevel()<trials.length||pendingTrial()!==-1)return;
   c.stage='boss';
   const hp=pirateStrength('boss'),home={x:785,y:363};
-  p.ships.push({id:nextShipId(),...home,home,max:hp,hp,type:'boss',face:1,cd:1.55,respawn:0});
-  const message='Alle sieben Rangaufgaben erfüllt! Der Rote Korsar wurde gesichtet. Stelle dich ihm auf offener See!';
+  p.ships.push({id:nextShipId(),...home,home,max:hp,hp,type:'boss',shipClass:2,shipRefit:2,face:1,cd:1.55,respawn:0});
+  const message='All seven rank challenges complete! The Red Corsair has been sighted. Face him on the open sea!';
   if(port)portNotice=[portNotice,message].filter(Boolean).join(' · ');
   else toast(message);
   hud();save();
@@ -73,30 +73,30 @@ function progress(){
 function quest(){
   const c=player.career,level=rankLevel(),i=pendingTrial();
   const [title,goal]=careerGoal();
-  let detail='',action=primary('Seekarte','map');
+  let detail='',action=primary('Sea Chart','map');
   if(c.stage==='boss'){
-    detail='Die fünf Häfen haben seine Spur gefunden. Der Rote Korsar hat '+pirateStrength('boss')+' Rumpfpunkte. Nach dem Sieg kannst du dich zur Ruhe setzen.';
-    action=primary('Korsaren verfolgen','hunt');
+    detail='The five ports have tracked him down. The Red Corsair has '+pirateStrength('boss')+' hull points. After defeating him, you can retire.';
+    action=primary('Hunt the Corsair','hunt');
   }else if(c.stage==='sailing'){
-    detail='Der Rote Korsar ist besiegt. Du kannst jederzeit in den Ruhestand gehen.';
-    action=primary('Heimkehr ansehen','homecoming');
+    detail='The Red Corsair has fallen. You can retire at any time.';
+    action=primary('View Homecoming','homecoming');
   }else if(i>=0){
     detail=trials[i].detail(c);
-    if(i===0&&!c.sol)action=primary('Kurs auf Port Sol','dock-0');
-    else if(i===0&&player.sold>=5)action=primary('Zur Werft','shipyard');
-    else if(i===2)action=primary('Inselkarte','islands');
-    else if(i===4)action=primary('Pirat verfolgen','hunt');
-    else if(i===5)action=primary('Schatzkarte','treasure');
+    if(i===0&&!c.sol)action=primary('Set Course for Port Sol','dock-0');
+    else if(i===0&&player.sold>=5)action=primary('To the Shipyard','shipyard');
+    else if(i===2)action=primary('Island Map','islands');
+    else if(i===4)action=primary('Hunt a Pirate','hunt');
+    else if(i===5)action=primary('Treasure Map','treasure');
   }else if(level<contractLevel){
-    detail='Für jeden besiegten Piraten bekommst du 10 Ruhm. Ab '+contractFame+' Ruhm nehmen dich die Hafenmeister für Aufträge in Dienst.';
-    action=primary('Pirat verfolgen','hunt');
-  }else detail='Sammle Ruhm mit Piratenjagden und Aufträgen. Jede neue Stufe schaltet eine weitere Rangaufgabe frei.';
+    detail='You earn 10 reputation for each pirate you defeat. At '+contractFame+' reputation, the harbormasters will offer you contracts.';
+    action=primary('Hunt a Pirate','hunt');
+  }else detail='Earn reputation by hunting pirates and completing contracts. Each new rank unlocks another challenge.';
   const rows=trials.map((t,n)=>{
     const done=t.done(c),locked=n>=level&&!done;
-    const label=done?'✓ Erfüllt':locked?ranks[n][0]+' Ruhm':t.goal(c);
+    const label=done?'✓ Complete':locked?ranks[n][0]+' reputation':t.goal(c);
     return '<li class="'+(done?'done':locked?'locked':'active')+'"><b>'+(n+1)+' · '+ranks[n][1]+'</b><span>'+label+'</span></li>';
   }).join('');
-  show('quest',title,'<h2>'+goal+'</h2><p>'+detail+'</p><small>Rangaufgaben · '+trials.filter(t=>t.done(c)).length+'/7</small>'+
+  show('quest',title,'<h2>'+goal+'</h2><p>'+detail+'</p><small>Rank Challenges · '+trials.filter(t=>t.done(c)).length+'/7</small>'+
     '<ol class="trials">'+rows+'</ol><div class="stack">'+action+'</div>','captain');
 }
 function victory(){
@@ -106,15 +106,15 @@ function victory(){
 }
 function homecoming(){
   const p=player,c=p.career,retired=c.stage==='retired';
-  const title=retired?'Admiral im Ruhestand':'Legende der See';
-  const caption=retired?'Dein Schiff liegt vor Port Sol vor Anker. Deine Mannschaft erzählt noch heute von euren Reisen.':
-    c.stage==='choice'?'':'Die fünf Häfen sind sicher. Willst du ein letztes Mal in Port Sol vor Anker gehen?';
-  const stats=[['Tag',1+Math.floor(p.time/60)],['Siege',p.kills],['Aufträge',p.completed],['Schätze',p.exploration.treasures],['Ruhm',p.fame],['Gold',p.gold]];
+  const title=retired?'Retired Admiral':'Legend of the Seas';
+  const caption=retired?'Your ship lies at anchor off Port Sol. Your crew still tells tales of your voyages.':
+    c.stage==='choice'?'':'The five ports are safe. Will you drop anchor at Port Sol one last time?';
+  const stats=[['Day',1+Math.floor(p.time/60)],['Victories',p.kills],['Contracts',p.completed],['Treasures',p.exploration.treasures],['Reputation',p.fame],['Gold',p.gold]];
   const actions=retired?
-    button('Weiter zur See fahren','continue')+primary('Neue Reise','confirm'):
-    button('Zur Ruhe setzen','retire')+primary('Weiter zur See fahren','continue');
-  show('finale',title,'<img class="sunset" src="admiral.png" alt="Der Admiral blickt im Abendrot auf sein Schiff vor Port Sol.">'+
-    '<small>'+(retired?'Ende':'Admiral · Alle sieben Rangaufgaben erfüllt')+'</small><h1>'+title+'</h1>'+(caption?'<p>'+caption+'</p>':'')+
-    '<div class="tally">'+stats.map(([label,value])=>'<div><small>'+label+'</small><b>'+value.toLocaleString('de-DE')+'</b></div>').join('')+'</div>'+
+    button('Keep Sailing','continue')+primary('New Voyage','confirm'):
+    button('Retire','retire')+primary('Keep Sailing','continue');
+  show('finale',title,'<img class="sunset" src="admiral.png" alt="The admiral looks out at his ship off Port Sol at sunset.">'+
+    '<small>'+(retired?'The End':'Admiral · All seven rank challenges complete')+'</small><h1>'+title+'</h1>'+(caption?'<p>'+caption+'</p>':'')+
+    '<div class="tally">'+stats.map(([label,value])=>'<div><small>'+label+'</small><b>'+value.toLocaleString('en-US')+'</b></div>').join('')+'</div>'+
     '<div class="decisions">'+actions+'</div>');
 }

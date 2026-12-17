@@ -1,4 +1,4 @@
-﻿*{box-sizing:border-box}
+*{box-sizing:border-box}
 :root{color-scheme:dark;--text:#fff1cd;--gold:#ffcf6a;--edge:#bf8b46;--navy:#0a1c30;--serif:Georgia,'Times New Roman',serif;--pad:clamp(14px,2vw,40px);--head:78px}
 body{margin:0;background:#095887;color:var(--text);font:16px 'Segoe UI',sans-serif;user-select:none;overflow:hidden}
 #game{position:fixed;inset:0;isolation:isolate;overflow:hidden}
@@ -169,6 +169,15 @@ dialog button.primary,.tabs button.active{background:linear-gradient(#ffda79,#e8
 .offer em{display:block;font:13px 'Segoe UI',sans-serif;color:#ffaa83}
 .offer button{border-color:#b99055;color:#ffe9ac}
 .notice,.seal,.assignment{border:1px solid #335677;background:#0b1c2c;padding:12px 14px;border-radius:6px;margin:12px 0}
+.shipyard{display:grid;grid-template-columns:112px 1fr;column-gap:14px;align-items:center;padding:12px 0;border-bottom:1px solid #bca97536}
+.shipyard-art{grid-row:span 3;width:112px;height:76px;padding:5px;overflow:hidden;background:#081521;border:1px solid #335677;border-radius:6px}
+.shipyard-art img{width:100%;height:100%;object-fit:contain}
+.shipyard small,.assignment small{color:#a8c6d9}
+.shipyard h2{margin:2px 0;color:var(--gold);font-size:20px}
+.shipyard p,.assignment p{margin:3px 0;font-size:13px;color:#bfd6e6}
+.ship-offer{display:flex;align-items:center;gap:14px}
+.ship-offer .shipyard-art{flex:none}
+@media(max-width:480px){.ship-offer{flex-direction:column;text-align:center;gap:8px}}
 .notice{color:#94f5bd;border-color:#308c81;background:#104049;font-weight:600}
 .seal{font-size:14px;color:var(--gold)}
 .ranks ol{padding:0;list-style:none;border-top:1px solid #bca97536}
@@ -308,3 +317,11 @@ dialog.welcome{width:min(92vw,640px);padding:30px;text-align:center;background:l
 .welcome button.primary{min-width:220px;padding:13px 20px;font-size:17px}
 @media(max-width:480px){dialog.welcome{padding:20px 14px}.welcome-lead{font-size:16px}.welcome-controls{gap:7px}.welcome-controls span{font-size:13px}}
 
+
+.assignment button.primary:disabled{opacity:1;background:#c5b697;color:#302720;border-color:#938669}
+#occasion{width:min(94vw,800px);padding:6px 6px 20px;text-align:center}
+#occasion::backdrop{background:#031321d9}
+#occasion img{display:block;width:100%;max-height:58dvh;object-fit:contain;image-rendering:pixelated;margin-bottom:16px}
+#occasion small{color:#ffd47d;letter-spacing:.18em;text-transform:uppercase}
+#occasion h1{display:block;font-size:clamp(26px,5vw,42px);margin:4px 0 14px}
+#occasion button{min-width:150px}

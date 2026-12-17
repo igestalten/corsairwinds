@@ -1,11 +1,11 @@
-﻿for(const el of document.querySelectorAll('[data-art]'))el.append(artImage(el.dataset.art));
+for(const el of document.querySelectorAll('[data-art]'))el.append(artImage(el.dataset.art));
 const dialog=$('dialog');
 let port=null,tab='market',soundOn=true,audio,toastTimer;
 function setText(id,text){if($(id).textContent!==String(text))$(id).textContent=text}
 function hud(){
-  setText('gold',player.gold.toLocaleString('de-DE'));
+  setText('gold',player.gold.toLocaleString('en-US'));
   setText('fame',player.fame);
-  setText('rank','Stufe '+rankLevel());
+  setText('rank','Rank '+rankLevel());
   setText('day',1+Math.floor(player.time/60));
   setText('cargo',cargo()+' / '+capacity());setText('hp',player.hp+' / '+maxHP());
   $('life').style.width=player.hp/maxHP()*100+'%';
@@ -13,6 +13,24 @@ function hud(){
   const [title,goal]=currentGoal();
   setText('questTitle',title);
   setText('objective',goal);
+}
+const occasion=$('occasion');
+let lastRank=rankLevel();
+function celebrate(event,title,label){
+  held.clear();
+  const picture=event==='launch'?launchScene():event==='up'?'rangaufstieg.png?v=pixel1':'rangabstieg.png?v=pixel1';
+  occasion.innerHTML='<img src="'+picture+'" alt=""><small>'+label+'</small>'+
+    '<h1 id="occasionTitle">'+title+'</h1>'+primary('Continue','dismiss');
+  occasion.showModal();
+}
+occasion.onclick=e=>{if(e.target.closest('button'))occasion.close()};
+occasion.onclose=()=>{last=performance.now()};
+function checkRankChange(){
+  const rank=rankLevel();
+  if(rank===lastRank||occasion.open)return;
+  const up=rank>lastRank;
+  lastRank=rank;
+  celebrate(up?'up':'down',rankTitle(),up?'Promotion':'Demotion');
 }
 requestAnimationFrame(frame);
 function toast(text){
@@ -46,7 +64,7 @@ const img=name=>'<img alt="" src="'+art[name].toDataURL()+'">';
 const button=(text,action,disabled=false,cls='')=>'<button class="'+cls+'" data-action="'+action+'" '+(disabled?'disabled':'')+'>'+text+'</button>';
 const primary=(text,action)=>button(text,action,false,'primary');
 function welcomeScreen(){
-  show('welcome','Kaperwind','<p class="welcome-lead">Ein Leben zwischen Handel, Sturm und Pulverdampf.</p><div class="welcome-controls"><span><kbd>WASD</kbd> Segeln</span><span><kbd>M</kbd> Seekarte</span><span><kbd>E</kbd> Anlegen</span><span><kbd>Leertaste</kbd> Feuern</span></div>'+primary('In See stechen','startgame'),'captain');
+  show('welcome','Corsair Winds','<p class="welcome-lead">A life of trade, storms, and gunpowder.</p><div class="welcome-controls"><span><kbd>WASD</kbd> Sail</span><span><kbd>M</kbd> Sea Chart</span><span><kbd>E</kbd> Dock</span><span><kbd>Space</kbd> Fire</span></div>'+primary('Set Sail','startgame'),'captain');
 }
 function show(mode,title,html,icon='logo'){
   held.clear();screenMode=mode;
@@ -55,7 +73,7 @@ function show(mode,title,html,icon='logo'){
   dialog.setAttribute('aria-label',title);
   const closeButton=mode==='welcome'?'':button('<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5L15 15M15 5L5 15"/></svg>','close',false,'close');
   dialog.innerHTML=mode==='finale'?html:'<div class="spread heading"><h1>'+img(icon)+title+'</h1>'+closeButton+'</div>'+html;
-  dialog.querySelector('.close')?.setAttribute('aria-label','Schließen');
+  dialog.querySelector('.close')?.setAttribute('aria-label','Close');
   if(!dialog.open)dialog.showModal();
   hud();save();
 }
@@ -76,48 +94,66 @@ function defeat(cause=''){
   if(before>1){
     const previous=ranks[before-2];
     if(rankLevel()>=before)player.fame=previous[0];
-    if(rankLevel()===before-1)demotion='Der Ruhm fällt auf den Rang „'+previous[1]+'“.';
-    else if(rankLevel()<before-1)demotion='Der Ruhm sinkt um mehrere Ränge.';
+    if(rankLevel()===before-1)demotion='You’ve been demoted to '+previous[1]+'.';
+    else if(rankLevel()<before-1)demotion='You’ve lost several ranks.';
   }else if(before===1&&player.fame>=0){
     player.fame=-1;
-    demotion='Der Ruhm fällt unter Landratte.';
+    demotion='You’ve fallen below Landlubber.';
   }
   player.hp=maxHP();
   for(const s of player.ships){if(!s.respawn){Object.assign(s,s.home);s.cd=2}}
-  show('defeat','Schiffbruch','<p>'+(cause?cause+'<br>':'')+'Die Hafenwache von '+ports[player.lastPort].name+' hat dich gerettet. Du verlierst '+lost+' Gold. '+(demotion||'Dein Ruhm sinkt um mindestens einen Rang.')+' Dein Rumpf ist wieder heil und '+(cargoLost?'deine gesamte Fracht ist verloren.':'dein Laderaum war leer.')+'</p>'+(failure?'<p class="penalty">'+failure+'</p>':'')+primary('Zurück auf See','close'),'anchor');
+  show('defeat','Shipwreck','<p>'+(cause?cause+'<br>':'')+'The harbor watch from '+ports[player.lastPort].name+' rescued you. You lose '+lost+' gold. '+(demotion||'Your rank drops by at least one.')+' Your hull has been repaired. '+(cargoLost?'You lost all your cargo.':'Your hold was empty.')+'</p>'+(failure?'<p class="penalty">'+failure+'</p>':'')+primary('Back to Sea','close'),'anchor');
 }
 function openPort(i){
   moor(i);ashore=null;
   port=i;portNotice='';
   const c=player.career;
   if(i.id===0)c.sol=true;
-  tab=c.sol&&player.sold>=5&&!player.level.some(Boolean)&&i.major?'yard':'market';
+  tab=c.sol&&player.sold>=5&&player.shipType===0&&!player.level.some(Boolean)&&i.major?'yard':'market';
   const delivery=freight();
   if(delivery?.to===i.id&&!deliveryReady(delivery)){
     tab='market';
     const missing=shortfall(delivery)-player.goods[delivery.item];
-    portNotice='Für die Übergabe fehlen noch '+missing+' × '+goods[delivery.item]+'.';
+    portNotice='You still need '+missing+' × '+goods[delivery.item]+' to complete the delivery.';
   }
   draw();sound('port');deliver();
   if(rankLevel()>=7&&trials[5].done(c)&&!c.seals.includes(i.id)){
     recordVisit(c.seals,i);
-    portNotice=[portNotice,'Siegel von '+i.name+' erhalten · '+c.seals.length+'/'+ports.length].filter(Boolean).join(' · ');
+    portNotice=[portNotice,'Received the seal of '+i.name+' · '+c.seals.length+'/'+ports.length].filter(Boolean).join(' · ');
   }
   progress();showPort();
 }
 const upgrades=[
-  ['Geschütze','cannon','Schaden',20,10,[400,1100,2600]],
-  ['Segel','ship','Tempo',baseSpeed,sailBoost,[400,1050,2500]],
-  ['Laderaum','crate','Plätze',24,12,[450,1200,2800]],
-  ['Rumpf','heart','Stärke',100,40,[450,1250,3000]]
+  ['Guns','cannon','Damage',20,10,[400,1100,2600]],
+  ['Sails','ship','Speed',baseSpeed,sailBoost,[400,1050,2500]],
+  ['Cargo Hold','crate','Slots',24,12,[450,1200,2800]],
+  ['Hull','heart','Strength',100,40,[450,1250,3000]]
 ];
+function shipyardView(){
+  const p=player,type=shipTypes[p.shipType],stats=shipStats(),frame=Math.floor(clock*6)%4;
+  const preview=(type,stage)=>'<div class="shipyard-art"><img src="'+fleet.player[type][stage][frame].toDataURL()+'" alt=""></div>';
+  let html='<div class="shipyard">'+preview(p.shipType,Math.min(2,p.level[3]))+
+    '<small>Your Ship</small><h2>'+type.name+'</h2><p>Hull '+stats.hp+' · Cargo Hold '+stats.cargo+' · Speed '+stats.speed+' · Damage '+stats.damage+'</p></div>';
+  html+=upgrades.map(([name,icon,unit,base,step,cost],i)=>{
+    const level=p.level[i],fee=Math.round(cost[level]*(1+p.shipType*.4));
+    const value=[stats.damage,stats.speed,stats.cargo,stats.hp][i];
+    return '<div class="row">'+img(icon)+'<div class="item"><b>'+name+' · '+level+'/3</b><span>'+unit+' '+value+(level<3?' → '+(value+step):'')+'</span></div>'+button(level<3?'Upgrade <b>'+fee+'</b>':'Maximum','upgrade-'+i,level>=3||p.gold<fee)+'</div>';
+  }).join('');
+  if(p.shipType<2){
+    const next=shipTypes[p.shipType+1],offer=shipStats(p.shipType+1,[0,0,0,0]);
+    html+='<div class="assignment ship-offer">'+preview(p.shipType+1,0)+'<div><small>Next Ship</small> <b>'+next.name+'</b><p>Hull '+offer.hp+' · Cargo Hold '+offer.cargo+' · Speed '+offer.speed+' · Damage '+offer.damage+'</p>'+button('Buy · '+next.price+' gold','buyship',p.gold<next.price,'primary')+'</div></div>';
+  }
+  const repair=Math.min(p.gold,maxHP()-p.hp);
+  html+='<div class="row">'+img('anchor')+'<div class="item"><b>Repairs</b><span>1 gold per hull point</span></div>'+button('Repair <b>'+repair+'</b>','repair',!repair)+'</div>';
+  return html;
+}
 function maxPurchase(i){
   return Math.min(player.markets[port.id][i],capacity()-cargo(),Math.floor(player.gold/port.prices[i]));
 }
 function showPort(noticeClass=''){
   const p=player;
   let html='<div class="summary"><span>'+img('gold')+p.gold+'</span><span>'+img('crate')+cargo()+' / '+capacity()+'</span><span>'+img('heart')+p.hp+' / '+maxHP()+'</span></div>';
-  const tabs=port.major?{market:'Markt',yard:'Werft',governor:'Gouverneur'}:{market:'Markt',bar:'Bar'};
+  const tabs=port.major?{market:'Market',yard:'Shipyard',governor:'Governor'}:{market:'Market',bar:'Bar'};
   if(!tabs[tab])tab='market';
   html+='<div class="tabs">'+Object.entries(tabs)
     .map(([id,name])=>button(name,id,false,tab===id?'active':'')).join('')+'</div>';
@@ -125,28 +161,33 @@ function showPort(noticeClass=''){
   if(tab==='governor'||tab==='bar')html+=jobsView();
   else if(tab==='market'){
     const job=freight();
-    if(job)html+='<div class="seal">Versiegelt · '+job.loaded+'/'+job.amount+' × '+goods[job.item]+' für '+ports[job.to].name+'</div>';
+    if(job)html+='<div class="seal">Sealed · '+job.loaded+'/'+job.amount+' × '+goods[job.item]+' for '+ports[job.to].name+'</div>';
     html+=goods.map((name,i)=>{
       const price=port.prices[i],count=p.goods[i],available=p.markets[port.id][i],disabled=maxPurchase(i)<=0;
-      const stock='<span class="stock">Hafen <b class="'+(available<=2?'scarce':'')+'">'+available+'</b> · An Bord <b>'+count+'</b></span>';
+      const stock='<span class="stock">In Stock <b class="'+(available<=2?'scarce':'')+'">'+available+'</b> · Aboard <b>'+count+'</b></span>';
       return '<div class="row">'+img(icons[i])+'<div class="item"><b>'+name+'</b>'+stock+'</div>'+
-        button('Kaufen <b>'+price+'</b>','buy-'+i,disabled)+
+        button('Buy <b>'+price+'</b>','buy-'+i,disabled)+
         button('Max.','max-'+i,disabled)+
-        button('Verkaufen <b>'+(price-2)+'</b>','sell-'+i,!count)+button('Alle','all-'+i,!count)+'</div>';
+        button('Sell <b>'+(price-2)+'</b>','sell-'+i,!count)+button('All','all-'+i,!count)+'</div>';
     }).join('');
+  }else if(tab==='yard'){
+    html+=shipyardView();
   }else{
-    html+=upgrades.map(([name,icon,unit,n,step,cost],i)=>{
-      const level=p.level[i],fee=cost[level];
-      if(i===2&&hasRelic(2))n+=5;
-      return '<div class="row">'+img(icon)+'<div class="item"><b>'+name+' · '+level+'/3</b><span>'+unit+' '+(n+level*step)+(level<3?' → '+(n+(level+1)*step):'')+'</span></div>'+
-        button(level<3?'Ausbauen <b>'+fee+'</b>':'Maximum','upgrade-'+i,level>=3||p.gold<fee)+'</div>';
-    }).join('');
     const repair=Math.min(p.gold,maxHP()-p.hp);
-    html+='<div class="row">'+img('anchor')+'<div class="item"><b>Reparatur</b><span>1 Gold je Rumpfpunkt</span></div>'+button('Reparieren <b>'+repair+'</b>','repair',!repair)+'</div>';
+    html+='<div class="row">'+img('anchor')+'<div class="item"><b>Repairs</b><span>1 gold per hull point</span></div>'+button('Repair <b>'+repair+'</b>','repair',!repair)+'</div>';
   }
   const goal=currentGoal();
-  html+='<div class="spread footer"><span><small>'+goal[0]+'</small>'+goal[1]+'</span>'+primary('Ablegen','close')+'</div>';
+  html+='<div class="spread footer"><span><small>'+goal[0]+'</small>'+goal[1]+'</span>'+primary('Set Sail','close')+'</div>';
   show('port',port.name,html,'anchor');
+}
+function buyShip(){
+  if(!port?.major||player.shipType>=2)return;
+  const next=shipTypes[player.shipType+1];
+  if(player.gold<next.price)return;
+  player.gold-=next.price;player.shipType++;player.level=[0,0,0,0];player.hp=maxHP();
+  portNotice='';
+  progress();showPort();sound('coin');
+  celebrate('launch',next.name,'Launch');
 }
 function trade(action,i){
   const p=player,cost=port.prices[i],stock=p.markets[port.id];
@@ -162,10 +203,9 @@ function trade(action,i){
     stock[i]+=n;p.goods[i]-=n;p.gold+=n*(cost-2);p.sold+=n;
     if(port.id===0&&i===2&&rankLevel()>=4)p.career.silk+=n;
   }else if(action==='upgrade'){
-    const fee=upgrades[i][5][p.level[i]];
-    if(p.gold<fee||p.level[i]>=3)return;
-    p.gold-=fee;p.level[i]++;
-    if(i===3)p.hp+=40;
+    const upgrade=upgrades[i],level=p.level[i],fee=Math.round(upgrade[5][level]*(1+p.shipType*.4));
+    if(!port.major||level>=3||p.gold<fee)return;
+    p.gold-=fee;p.level[i]++;if(i===3)p.hp=Math.min(maxHP(),p.hp+40);
   }else if(action==='repair'){
     const n=Math.min(p.gold,maxHP()-p.hp);p.gold-=n;p.hp+=n;
   }
@@ -175,9 +215,9 @@ function trade(action,i){
 }
 function mapView(isleMode=false){
   const search=!isleMode&&player.contract?.kind==='bounty'?searchAreas[player.contract.to]:null;
-  const hint=isleMode?'Wähle eine Insel auf der Karte. Vor der Küste kannst du mit E an Land gehen.':
-    search?'Das Suchgebiet von '+player.contract.name+' ist violett markiert.':'Wähle einen Hafen oder tippe ins Wasser, um Kurs zu setzen.';
-  show('chart','Seekarte',atlasTabs(isleMode?'islands':'map')+
+  const hint=isleMode?'Select an island on the map. Press E to go ashore when you reach its coast.':
+    search?'The search area for '+player.contract.name+' is marked in purple.':'Select a port or tap the water to set a course.';
+  show('chart','Sea Chart',atlasTabs(isleMode?'islands':'map')+
     '<div class="mapbox"><canvas width="800" height="540" id="chart"></canvas>'+(isleMode?islandPins():'')+'</div>'+
     (isleMode?islandIndex():'')+
     '<p>'+hint+'</p>','map');
@@ -213,18 +253,18 @@ function mapView(isleMode=false){
   };
 }
 function pause(){
-  show('pause','Pause','<p>'+(saving?'Deine Reise wird automatisch in diesem Browser gespeichert.':'Dieser Browser lässt kein Speichern zu.')+'</p><div class="stack">'+primary('Weitersegeln','close')+button('Spielhilfe','help')+(player.career.stage==='sailing'?button('Heimkehr ansehen','homecoming'):'')+button('Neue Reise','confirm')+'</div>');
+  show('pause','Pause','<p>'+(saving?'Your voyage is saved automatically in this browser.':'Saving is unavailable in this browser.')+'</p><div class="stack">'+primary('Keep Sailing','close')+button('Help','help')+(player.career.stage==='sailing'?button('View Homecoming','homecoming'):'')+button('New Voyage','confirm')+'</div>');
 }
 function help(){
-  show('help','Spielhilfe','<p><b>Segeln</b> · Tippe aufs Wasser oder steuere mit WASD und den Pfeiltasten. Kisten enthalten Gold oder Waren. Segle darüber, um sie zu bergen. Die Karte (M) zeigt alle Häfen.</p>'+
-    '<p><b>Inseln</b> · Klicke auf eine Insel oder drücke in Küstennähe E. Auf der Karte (M) findest du alle Inselnamen.</p>'+
-    '<p><b>Schätze</b> · Sammle ab Stufe 3 vier Kartenstücke. Öffne mit T die Schatzkarte und erkenne die Insel an der Küste. Grabe dort am Strand.</p>'+
-    '<p><b>Häfen</b> · Klicke einen Hafen an oder drücke E für den nächsten Hafen. Jeder Markt hat eigene Preise und Vorräte. Die Bestände ändern sich langsam. Werften gibt es in Port Sol und Porto Verde.</p>'+
-    '<p><b>Seekampf</b> · Klicke auf ein rotes Segel, um zu verfolgen und automatisch zu feuern. Beim freien Steuern schießt du mit der Leertaste auf den nächsten Piraten. Weiche den Kugeln aus!</p>'+
-    '<p><b>Aufträge</b> · Ab Stufe '+contractLevel+' ('+contractFame+' Ruhm) bekommst du in der Bar einen Auftrag und beim Gouverneur einen oder zwei zur Auswahl. Die Übergabe erfolgt beim Anlegen.</p>'+
-    '<p><b>Ruhm</b> · Erfülle Aufträge und besiege Piraten. Klicke auf die Medaille für deine Ränge. Angriffe auf weiße Handelsschiffe kosten Ruhm.</p>'+
-    '<p><b>Sturm und Kraken</b> · Verlasse den markierten Kreis rechtzeitig, sonst drohen Rumpfschäden und Frachtverlust.</p>'+
-    '<p><b>Logbuch</b> · Das Kapitänsbild zeigt deinen Auftrag und die Rangaufgaben. Sie laufen ab der jeweiligen Stufe nebenher. Erfülle alle sieben, um als Admiral das letzte Gefecht freizuschalten. Esc pausiert das Spiel.</p>'+primary('Verstanden','close'),'ship');
+  show('help','Help','<p><b>Sailing</b> · Tap the water or steer with WASD or the arrow keys. Sail over floating crates to recover gold or cargo. Press M to see the ports on the map.</p>'+
+    '<p><b>Islands</b> · Click an island or press E near its shore. Open the map with M to find the island names.</p>'+
+    '<p><b>Treasures</b> · From rank 3, collect four map pieces. Press T to open the treasure map, match the coastline to an island, and dig on its beach.</p>'+
+    '<p><b>Ports</b> · Click a port or press E to head to the nearest one. Each market has its own prices and stock, which changes over time. Port Sol and Porto Verde have shipyards.</p>'+
+    '<p><b>Naval Combat</b> · Click a red sail to pursue and fire automatically. While steering manually, press Space to fire at the nearest pirate. Dodge incoming cannonballs!</p>'+
+    '<p><b>Contracts</b> · From rank '+contractLevel+' ('+contractFame+' reputation), taverns offer one contract and governors offer one or two. Deliveries are handed over when you dock.</p>'+
+    '<p><b>Reputation</b> · Complete contracts and defeat pirates. Click the medal to see your rank. Attacking white-sailed merchant ships costs reputation.</p>'+
+    '<p><b>Storms and the Kraken</b> · Sail clear of the marked circle before it closes or risk hull damage and lost cargo.</p>'+
+    '<p><b>Logbook</b> · Click the captain’s portrait to see your contract and rank challenges. Complete all seven as Admiral to unlock the final battle. Press Esc to pause.</p>'+primary('Got It','close'),'ship');
 }
 dialog.onclick=e=>{
   const btn=e.target.closest('button');
@@ -237,9 +277,11 @@ dialog.onclick=e=>{
     case 'retire':player.career.stage='retired';homecoming();break;
     case 'continue':player.career.stage='sailing';resume();break;
     case 'market':case 'yard':case 'governor':case 'bar':tab=action;portNotice='';showPort();break;
+    case 'upgrade':trade('upgrade',i);break;
+    case 'buyship':buyShip();break;
     case 'accept':takeContract(i);break;
     case 'canceljob':
-      show('canceljob','Auftrag abbrechen?','<div class="spread footer">'+primary('Behalten',port.major?'governor':'bar')+button('Abbrechen','abandon')+'</div>',port.major?'governor':'tavern');break;
+      show('canceljob','Abandon contract?','<div class="spread footer">'+primary('Keep Contract',port.major?'governor':'bar')+button('Abandon','abandon')+'</div>',port.major?'governor':'tavern');break;
     case 'abandon':
       portNotice=failContract();
       draw();showPort('penalty');break;
@@ -250,15 +292,15 @@ dialog.onclick=e=>{
       resume();if(merchant)sailTo(merchant,null,merchant);break;
     }
     case 'help':help();break;
-    case 'confirm':show('confirm','Neue Reise','<p>Deine bisherige Reise wird durch ein neues Spiel ersetzt.</p><div class="stack">'+button('Abbrechen',player.career.stage==='retired'?'homecoming':'pause')+primary('Neu starten','reset')+'</div>');break;
+    case 'confirm':show('confirm','New Voyage','<p>Starting over will replace your current voyage.</p><div class="stack">'+button('Cancel',player.career.stage==='retired'?'homecoming':'pause')+primary('Start Over','reset')+'</div>');break;
     case 'pause':pause();break;
-    case 'reset':player=newGame();shots=[];effects=[];stop();cool=damageTime=0;welcomeScreen();break;
+    case 'reset':player=newGame();lastRank=rankLevel();shots=[];effects=[];stop();cool=damageTime=0;welcomeScreen();break;
     case 'dock':resume();dock(ports[i]);break;
     case 'nearest':resume();dock(nearestPort());break;
     case 'shipyard':resume();dock(nearestPort(ports.filter(i=>i.major)));break;
     case 'hunt':{
       const s=closest(player.ships.filter(s=>hostile(s)&&s.type!=='bounty'&&s.type!=='guard'&&(player.career.stage!=='boss'||s.type==='boss')));
-      resume();if(s)sailTo(s,null,s);else toast('Zurzeit sind keine Piraten in Sicht.');break;
+      resume();if(s)sailTo(s,null,s);else toast('No pirates in sight.');break;
     }
     case 'map':mapView();break;
     case 'islands':mapView(true);break;
@@ -307,7 +349,9 @@ ocean.onclick=e=>{
   else sailTo(a);
 };
 window.addEventListener('keydown',e=>{
+  if(occasion.open)return;
   const k=e.key.toLowerCase();
+  if(k===' '&&e.repeat){e.preventDefault();return}
   if(screenMode){
     if(k==='m'&&screenMode==='chart'&&!e.repeat)resume();
     if(k==='t'&&screenMode==='treasure'&&!e.repeat)resume();
@@ -317,6 +361,7 @@ window.addEventListener('keydown',e=>{
   if(e.ctrlKey||e.altKey||e.metaKey)return;
   if([' ','arrowleft','arrowup','arrowright','arrowdown','w','a','s','d'].includes(k)){
     e.preventDefault();held.add(k);
+    if(k===' ')fire();
   }
   if(e.repeat)return;
   switch(k){
@@ -334,52 +379,51 @@ document.addEventListener('visibilitychange',()=>{
   if(document.hidden&&player.started&&!screenMode)pause();
 });
 
-// Gouverneur, Logbuch und Rangliste
+// Governor, Logbuch und Rangliste
 let portNotice='';
 function jobsView(){
   const job=player.contract,list=job?[]:offers(port);
-  const title=port.major?'Gouverneur '+port.governor:port.bar;
+  const title=port.major?'Governor '+port.governor:port.bar;
   let html='<div class="governor">'+img(port.major?'governor':'tavern')+'<div><small>'+title+'</small><h2>'+
-    (job?'Laufender Auftrag':!list.length?'Keine Aufträge':list.length===1?'Verfügbarer Auftrag':'Verfügbare Aufträge')+'</h2></div></div>';
+    (job?'Active Contract':!list.length?'No Contracts':list.length===1?'Available Contract':'Available Contracts')+'</h2></div></div>';
   html+=strangerOffer();
   if(job){
-    html+='<div class="assignment"><small>'+jobTitles[job.kind]+' aus '+ports[job.from].name+'</small>'+
+    html+='<div class="assignment"><small>'+jobTitles[job.kind]+' from '+ports[job.from].name+'</small>'+
       '<p>'+jobDescription(job)+'</p><b>'+jobReward(job)+'</b></div>';
-    return html+'<div class="spread">'+button('Auftrag abbrechen','canceljob')+(job.kind==='bounty'?primary('Suchgebiet ansehen','chartjob'):'')+'</div>';
+    return html+'<div class="spread">'+button('Abandon Contract','canceljob')+(job.kind==='bounty'?primary('View Search Area','chartjob'):'')+'</div>';
   }
   if(!list.length){
     const missing=contractFame-player.fame;
-    return html+'<div class="assignment"><small>Ab Stufe '+contractLevel+' · '+contractRank+'</small>'+
-      '<p>Aufträge gibt es ab '+contractFame+' Ruhm. Jeder besiegte Pirat bringt dir 10 Ruhm.</p>'+
-      '<b>Dir fehlen noch '+missing+' Ruhm.</b></div>';
+    return html+'<div class="assignment"><small>From rank '+contractLevel+' · '+contractRank+'</small>'+
+      '<p>Contracts unlock at '+contractFame+' reputation. Each pirate you defeat earns you 10 reputation.</p>'+
+      '<b>You need '+missing+' more reputation.</b></div>';
   }
   return html+list.map((j,i)=>{
     const icon=islandJobs[j.kind]?.icon||(j.kind==='freight'?icons[j.item]:j.kind==='passage'?'ship':'wanted');
     const blocked=j.kind==='freight'&&cargo()+j.amount>capacity();
     return '<div class="offer">'+img(icon)+'<div><b>'+jobTitles[j.kind]+'</b><p>'+jobDescription(j)+'</p>'+
-      '<strong>'+jobReward(j)+'</strong>'+(blocked?'<em>Es fehlen '+(cargo()+j.amount-capacity())+' freie Plätze.</em>':'')+
-      '</div>'+button('Annehmen','accept-'+i,blocked)+'</div>';
+      '<strong>'+jobReward(j)+'</strong>'+(blocked?'<em>You need '+(cargo()+j.amount-capacity())+' more cargo slots.</em>':'')+
+      '</div>'+button('Accept','accept-'+i,blocked)+'</div>';
   }).join('');
 }
 function jobLog(){
   const j=player.contract;
   show('logbook',jobTitles[j.kind],'<h2>'+ports[j.from].name+' · '+jobGoal(j)+'</h2><p>'+jobDescription(j)+'</p>'+
-    '<p><b>'+jobReward(j)+'</b></p><div class="stack">'+(j.kind==='bounty'?primary('Suchgebiet ansehen','map'):'')+
-    button('Rangaufgaben','story')+'</div>','map');
+    '<p><b>'+jobReward(j)+'</b></p><div class="stack">'+(j.kind==='bounty'?primary('View Search Area','map'):'')+
+    button('Rank Challenges','story')+'</div>','map');
 }
 function reputation(){
   const level=rankLevel(),next=ranks[level];
-  const info=next?'Noch '+(next[0]-player.fame)+' Ruhm bis zum Rang „'+next[1]+'“.':'Du hast den höchsten Rang erreicht.';
+  const info=next?(next[0]-player.fame)+' more reputation to reach '+next[1]+'.':'You’ve reached the highest rank.';
   const list=ranks.map(([n,name],i)=>'<li class="'+(level===i+1?'current':'')+'"><span>'+(i+1)+' · '+name+'<span class="unlock">'+discoveries[i]+'</span></span><b>'+n+'</b></li>').join('');
-  show('ranks','Ruhm & Ränge','<h2>'+rankTitle()+' · '+player.fame+' Ruhm</h2><p>'+info+'</p>'+
-    '<ol>'+list+'</ol><p>Ab Stufe '+contractLevel+' erhältst du Aufträge. Jede Stufe über 1 bringt 5 % mehr Gold für neue Aufträge. Aktueller Bonus <b>+'+
-    Math.max(0,level-1)*5+' %</b>.</p><p>Pirat besiegt +10 · Roter Korsar +60<br>Handelsschiff angegriffen −15 · versenkt zusätzlich −25</p>'+
-    '<div class="stack">'+button('Rangaufgaben','story')+primary('Weitersegeln','close')+'</div>','medal');
+  show('ranks','Reputation & Ranks','<h2>'+rankTitle()+' · '+player.fame+' reputation</h2><p>'+info+'</p>'+
+    '<ol>'+list+'</ol><p>From rank '+contractLevel+', you can take contracts. Each rank above 1 adds 5% more gold to new contracts. Current bonus <b>+'+
+    Math.max(0,level-1)*5+' %</b>.</p><p>Pirate defeated +10 · Red Corsair +60<br>Merchant attacked −15 · sinking it −25 more</p>'+
+    '<div class="stack">'+button('Rank Challenges','story')+primary('Keep Sailing','close')+'</div>','medal');
 }
 function confirmRaid(s){
   if(target===s)stop();
-  const warning=s.raided?'Beim Versenken verlierst du 25 Ruhm.':'Der erste Schuss kostet 15 Ruhm. Beim Versenken verlierst du weitere 25.';
-  show('raid','Handelsschiff','<p>Dieses Schiff ist friedlich. Treffer werfen Waren über Bord. '+warning+'</p><div class="spread">'+primary('Verschonen','close')+button('Angreifen','raid-'+s.id)+'</div>','ship');
+  show('raid','Merchant Ship','<p>A merchant ship, Captain! Shall we take her?</p><div class="spread">'+primary('Spare','close')+button('Attack','raid-'+s.id)+'</div>','ship');
 }
 
 if(['choice','retired'].includes(player.career.stage))homecoming();

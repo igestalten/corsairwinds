@@ -1,4 +1,4 @@
-﻿const $=id=>document.getElementById(id);
+const $=id=>document.getElementById(id);
 const ocean=$('ocean'),ctx=ocean.getContext('2d');
 const clamp=(x,a,b)=>Math.max(a,Math.min(x,b));
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
@@ -10,26 +10,80 @@ if(testCorsairMode){
   cleanUrl.searchParams.delete('test');
   history.replaceState(null,'',cleanUrl.pathname+cleanUrl.search+cleanUrl.hash);
 }
+const hulls=[
+  {name:'Sloop',stages:[
+    {hp:100,cargo:24,speed:64,damage:20},
+    {hp:125,cargo:28,speed:66,damage:24},
+    {hp:150,cargo:32,speed:68,damage:28},
+    {hp:170,cargo:34,speed:70,damage:30}
+  ]},
+  {name:'Brig',stages:[
+    {hp:175,cargo:36,speed:72,damage:30},
+    {hp:205,cargo:41,speed:75,damage:35},
+    {hp:235,cargo:46,speed:78,damage:40}
+  ]},
+  {name:'Galleon',stages:[
+    {hp:270,cargo:52,speed:82,damage:42},
+    {hp:305,cargo:59,speed:85,damage:47},
+    {hp:350,cargo:66,speed:88,damage:52}
+  ]}
+];
+function hullStats(shipClass,stage=0){const ship=hulls[clamp(shipClass,0,2)];return ship.stages[clamp(stage,0,ship.stages.length-1)]}
 const baseSpeed=64,sailBoost=14;
-function pirateStrength(type,rank=1){
-  if(type==='boss')return Math.max(410+Math.max(0,rank-5)*80,(20+player.level[0]*10)*20);
+const shipTypes=[
+  {name:'Sloop',price:0,hp:0,cargo:0,speed:0,damage:0},
+  {name:'Brig',price:3500,hp:25,cargo:6,speed:4,damage:5},
+  {name:'Galleon',price:9000,hp:55,cargo:14,speed:-2,damage:10}
+];
+function shipStats(type=player.shipType,levels=player.level){
+  const t=shipTypes[clamp(type,0,2)];
+  return {hp:100+t.hp+levels[3]*40,cargo:24+t.cargo+levels[2]*12,
+    speed:baseSpeed+t.speed+levels[1]*sailBoost,damage:20+t.damage+levels[0]*10};
+}
+function currentHull(){return shipStats()}
+function enemyHull(rank=1){
+  let galleonChance=0,brigChance=0;
+  if(rank>=7){
+    galleonChance=35;
+    brigChance=45;
+  }else if(rank>=5){
+    galleonChance=15;
+    brigChance=45;
+  }else if(rank>=3){
+    galleonChance=5;
+    brigChance=20;
+  }
+  const roll=Math.random()*100;
+  const shipClass=roll<galleonChance?2:roll<galleonChance+brigChance?1:0;
+  return {shipClass,shipRefit:clamp(Math.floor((rank-1)/2),0,2)};
+}
+function pirateStrength(type,rank=1,shipClass=0,refit=0,captain=player){
   if(type==='merchant')return 75;
-  if(type==='bounty')return 220+20*rank+Math.max(0,rank-2)*30;
-  if(type==='guard')return 300+Math.max(0,rank-5)*50;
-  return 105+Math.max(0,rank-2)*28;
+  const damage=shipStats(captain.shipType,captain.level).damage;
+  if(type==='boss')return Math.max(570+Math.max(0,rank-7)*120,damage*20);
+  // Nur ein Teil des Geschützbonus fließt in die gegnerische Panzerung ein.
+  const power=damage-4*captain.level[0];
+  const difficulty=5+captain.shipType+shipClass+Math.floor(Math.max(0,rank-1)/2);
+  const hp=Math.max(hullStats(shipClass,refit).hp,power*difficulty);
+  if(type==='bounty')return Math.round(hp*1.45);
+  if(type==='guard')return Math.round(hp*1.7);
+  return hp;
 }
 function newGame(){
-  return {...adventureState(),x:800,y:540,face:1,gold:350,goods:[5,0,0,0],hp:100,level:[0,0,0,0],
+  const starter={shipType:0,level:[0,0,0,0]};
+  return {...adventureState(),x:800,y:540,face:1,gold:350,goods:[5,0,0,0],hp:100,...starter,
     time:0,career:newCareer(),introSeen:false,kills:0,lastPort:0,sold:0,started:false,
     ships:[[934,448],[432,670],[699,228],[1260,650],[980,812],[328,550],[1360,350],
-      [679,628,'merchant'],[524,257,'merchant'],[1225,768,'merchant']].map(([x,y,type='enemy'],id)=>({
-        id,x,y,home:{x,y},type,face:-1,hp:pirateStrength(type),max:pirateStrength(type),cd:.65,respawn:0
-      })),
+      [679,628,'merchant'],[524,257,'merchant'],[1225,768,'merchant']].map(([x,y,type='enemy'],id)=>{
+        const hull=type==='merchant'?{shipClass:0,shipRefit:0}:enemyHull(1);
+        const hp=pirateStrength(type,1,hull.shipClass,hull.shipRefit,starter);
+        return {id,x,y,home:{x,y},type,...hull,face:-1,hp,max:hp,cd:.65,respawn:0};
+      }),
     loot:[[862,635],[668,322],[1053,772],[423,432],[1454,381],[721,904],[165,747],[992,168]].map(([x,y])=>({x,y,respawn:0}))};
 }
 function corsairTestSave(){
   const p=newGame();
-  p.introSeen=true;p.fame=900;p.gold=10000;p.level=[3,3,3,3];p.hp=220;
+  p.introSeen=true;p.fame=900;p.gold=10000;p.level=[3,3,3,3];p.shipType=2;p.hp=275;
   p.goods=goods.map(()=>0);p.x=785;p.y=485;p.started=false;p.seaTimer=999;
   Object.assign(p.career,{stage:'boss',sol:true,isles:wilds.map(i=>i.id),silk:12,pirates:4,legend:true,seals:ports.map(i=>i.id)});
   const id=Math.max(...p.ships.map(s=>s.id))+1;
@@ -47,6 +101,16 @@ function loadGame(){
     if(Array.isArray(p?.ships)&&Array.isArray(p.loot)&&p.level?.length===4&&
        p.goods?.length===goods.length&&p.markets?.length===ports.length&&
        p.markets.every(stock=>stock?.length===goods.length)&&'hazard' in p){
+      p.shipType??=(p.shipProgress>=7?2:p.shipProgress>=4?1:0);
+      p.shipType=clamp(Math.floor(p.shipType),0,2);
+      p.level=(p.level||[0,0,0,0]).slice(0,4);while(p.level.length<4)p.level.push(0);
+      p.level=p.level.map(x=>clamp(Math.floor(x||0),0,3));
+      p.hp=Math.min(p.hp,shipStats(p.shipType,p.level).hp);delete p.shipProgress;
+      p.ships.forEach(s=>{
+        s.shipClass??=0;
+        s.shipRefit??=0;
+        if(s.type==='guard'&&s.name==='Nachtwache')s.name='Night Watch';
+      });
       p.exploration??=explorationState();
       p.exploration.treasureId??=null;
       p.exploration.pieces??=0;
@@ -69,13 +133,27 @@ function loadGame(){
 let player=loadGame(),screenMode='',route=[],destination=null,target=null,clock=0,shots=[],effects=[],cool=0,damageTime=0;
 const held=new Set();
 let saving=true;
+if(new URLSearchParams(location.search).get('test')==='gold-7c41'){
+  const redeemedKey='kaperwind.redeemed.gold-7c41';
+  try{
+    if(!player.testGoldRedeemed&&!localStorage.getItem(redeemedKey)){
+      const credited={...player,gold:player.gold+50000,testGoldRedeemed:true};
+      localStorage.setItem(saveKey,JSON.stringify(credited));
+      player=credited;
+    }
+    localStorage.setItem(redeemedKey,'1');
+    const cleanUrl=new URL(location.href);
+    cleanUrl.searchParams.delete('test');
+    history.replaceState(null,'',cleanUrl.pathname+cleanUrl.search+cleanUrl.hash);
+  }catch{saving=false}
+}
 function save(){
   try{localStorage.setItem(saveKey,JSON.stringify(player))}catch{saving=false}
 }
-const capacity=()=>24+player.level[2]*12+(hasRelic(2)?5:0);
-const maxHP=()=>100+player.level[3]*40;
+const capacity=()=>currentHull().cargo+(hasRelic(2)?5:0);
+const maxHP=()=>currentHull().hp;
 const cargo=()=>player.goods.reduce((a,b)=>a+b,0)+(freight()?.loaded??0);
-const speed=()=>baseSpeed+player.level[1]*sailBoost;
+const speed=()=>currentHull().speed;
 const closest=(list,from=player)=>list.reduce((a,b)=>!a||dist(from,b)<dist(from,a)?b:a,null);
 const nextShipId=()=>1+Math.max(...player.ships.map(s=>s.id));
 const hostile=s=>s.type!=='merchant'&&!s.respawn;
@@ -143,7 +221,7 @@ function sailTo(point,port=null,enemy=null){
     x:clamp(point.x,bounds.left,bounds.right),
     y:clamp(point.y,bounds.top,bounds.bottom)
   });
-  if(!route.length){toast('Hier ist Land. Wähle einen Kurs aufs Wasser.');return}
+  if(!route.length){toast('Land ahead. Set a course over open water.');return}
   destination=port;target=enemy;player.started=true;sound('click');
 }
 function nearestPort(list=ports){
@@ -176,12 +254,12 @@ function steer(dt){
     if(x&&nextX<bounds.left){
       if(navigable(bounds.right,p.y)){
         p.x=bounds.right;p.moving=true;p.face=-1;
-        toast('Du hast das Ende der Welt erreicht!');
+        toast('You’ve reached the edge of the world!');
       }else move(p,x,y,step);
     }else if(x&&nextX>bounds.right){
       if(navigable(bounds.left,p.y)){
         p.x=bounds.left;p.moving=true;p.face=1;
-        toast('Du hast das Ende der Welt erreicht!');
+        toast('You’ve reached the edge of the world!');
       }else move(p,x,y,step);
     }else move(p,x,y,step);
   }else if(target&&dist(p,target)<111&&clearPath(p,target)){
@@ -191,7 +269,7 @@ function steer(dt){
     if(p.contract?.kind==='bounty'&&dist(route[route.length-1],searchAreas[p.contract.to])<1){
       const pirate=p.ships.find(s=>s.type==='bounty');
       if(pirate&&dist(p,pirate)<130&&clearPath(p,pirate)){
-        stop();toast(pirate.name+' gesichtet! Klicke auf die violetten Segel.');
+        stop();toast(pirate.name+' spotted! Click the purple sails.');
         return;
       }
     }
@@ -206,17 +284,21 @@ function steer(dt){
 }
 function fire(enemy){
   if(cool>0||screenMode)return;
-  const victim=enemy||closest(player.ships.filter(s=>hostile(s)&&dist(player,s)<148&&clearPath(player,s)));
+  const inRange=s=>!s.respawn&&dist(player,s)<148&&clearPath(player,s);
+  const victim=enemy||closest(player.ships.filter(s=>hostile(s)&&inRange(s)));
   if(!victim){
-    cool=.45;toast('Kein Pirat in Reichweite.');return;
+    if(target?.type==='merchant')return;
+    const merchant=closest(player.ships.filter(s=>s.type==='merchant'&&inRange(s)));
+    if(merchant)return confirmRaid(merchant);
+    cool=.45;toast('No pirate in range.');return;
   }
   player.started=true;
   if(victim.type==='merchant'&&!victim.raided){
     victim.raided=true;
-    toast('Handelsschiff angegriffen · '+fameChange(-15));save();
+    toast('Merchant ship attacked · '+fameChange(-15));save();
   }
   cool=.72-player.level[0]*.05;
-  shoot(player,victim,20+player.level[0]*10);
+  shoot(player,victim,currentHull().damage);
 }
 function shoot(a,b,damage,spread=0,offset=0,fixedAngle=null){
   const aim=fixedAngle??Math.atan2(b.y-a.y+5,b.x-a.x);
@@ -263,12 +345,12 @@ function dropGoods(ship,amount){
 }
 function dropPirateLoot(ship,boss=false){
   if(Math.random()<.45){
-    const gold=boss?100+Math.floor(Math.random()*101):15+Math.floor(Math.random()*36);
+    const gold=boss?100+Math.floor(Math.random()*101):15+ship.shipClass*10+Math.floor(Math.random()*26);
     player.loot.push({x:ship.x,y:ship.y,item:null,gold});
   }else{
     const emerald=Math.random()<.08;
     const item=emerald?3:Math.floor(Math.random()*3);
-    const amount=emerald?1:boss?4+Math.floor(Math.random()*3):2+Math.floor(Math.random()*3);
+    const amount=emerald?1:boss?5+Math.floor(Math.random()*4):2+ship.shipClass+Math.floor(Math.random()*3);
     player.loot.push({x:ship.x,y:ship.y,item,amount});
   }
 }
@@ -282,16 +364,16 @@ function collectLoot(){
       const gold=l.gold??15;
       if(l.gold!=null)p.loot.splice(i,1);
       else l.respawn=110;
-      p.gold+=gold;progress();toast('Treibgut geborgen!  +'+gold+' Gold');
+      p.gold+=gold;progress();toast('Salvage recovered! +'+gold+' Gold');
     }else{
       const amount=Math.min(capacity()-cargo(),l.amount);
       if(!amount){
-        if(!l.warned){toast('Laderaum voll · '+l.amount+' × '+goods[l.item]+' im Wasser');l.warned=true}
+        if(!l.warned){toast('Cargo hold full · '+l.amount+' × '+goods[l.item]+' in the water');l.warned=true}
         continue;
       }
       p.goods[l.item]+=amount;l.amount-=amount;
       if(!l.amount)p.loot.splice(i,1);
-      toast('Geborgen · '+amount+' × '+goods[l.item]+(l.amount?' · '+l.amount+' übrig':''));
+      toast('Recovered · '+amount+' × '+goods[l.item]+(l.amount?' · '+l.amount+' left':''));
     }
     sound('coin');save();
   }
@@ -312,10 +394,10 @@ function sink(ship){
     message=finishContract();
   }else if(merchant){
     dropGoods(ship,4+Math.floor(Math.random()*4));
-    message='Handelsschiff versenkt · '+fameChange(-25)+' · Fracht im Wasser!';
+    message='Merchant ship sunk · '+fameChange(-25)+' · Cargo overboard!';
   }else{
     dropPirateLoot(ship,boss);
-    message='Pirat besiegt · Treibgut im Wasser · '+fameChange(boss?60:10);
+    message='Pirate defeated · Salvage in the water · '+fameChange(boss?60:10);
     sound('coin');
   }
   if(boss)victory();
@@ -337,16 +419,19 @@ function simulate(dt){
   seaEncounter(dt,oldX,oldY);
   if(screenMode)return;
   for(const s of p.ships){
-    if(['enemy','bounty','guard','boss'].includes(s.type)){
-      const stronger=pirateStrength(s.type,rankLevel());
-      if(stronger>s.max){
-        const increase=stronger-s.max;
-        s.max=stronger;
-        s.hp+=increase;
+    if(!s.respawn&&hostile(s)){
+      const strength=pirateStrength(s.type,rankLevel(),s.shipClass??0,s.shipRefit??0);
+      if(strength>s.max||(s.type==='enemy'&&strength<s.max)){
+        s.hp=Math.ceil(s.hp*strength/s.max);
+        s.max=strength;
       }
     }
     if(s.respawn){
-      if(s.respawn>0&&((s.respawn-=dt)<=0))Object.assign(s,s.home,{hp:s.max,respawn:0,cd:.65,raided:false,cargoItem:null});
+      if(s.respawn>0&&((s.respawn-=dt)<=0)){
+        const hull=s.type==='merchant'?{shipClass:0,shipRefit:0}:enemyHull(rankLevel());
+        Object.assign(s,hull,s.home,{hp:pirateStrength(s.type,rankLevel(),hull.shipClass,hull.shipRefit),respawn:0,cd:.65,raided:false,cargoItem:null});
+        s.max=s.hp;
+      }
       continue;
     }
     const d=dist(s,p),boss=s.type==='boss',wanted=s.type==='bounty'||s.type==='guard',range=boss?165:wanted?150:129;
@@ -356,8 +441,9 @@ function simulate(dt){
       if(d>range*.74)move(s,p.x-s.x,p.y-s.y,dt*(boss?48:wanted?41:35));
       if(d<range&&(s.cd-=dt)<=0){
         const rank=rankLevel();
+        const hull=hullStats(s.shipClass??0,s.shipRefit??0);
         const incoming=boss?27+Math.max(0,rank-5)*3:
-          wanted?20+Math.max(0,rank-4)*2:16+Math.max(0,rank-4)*2;
+          Math.round(hull.damage*(wanted?1.05:.75))+Math.max(0,rank-4)*2;
         if(boss){
           const angle=Math.atan2(p.y-s.y+5,p.x-s.x);
           for(const [offset,spread] of [[-13,-PI/36],[0,0],[13,PI/36]])
@@ -400,16 +486,19 @@ function artImage(kind){
 }
 function drawShip(s){
   const main=s===player,kind=main?'player':s.type;
-  const size=main?.84:kind==='boss'?1.04:kind==='guard'?.94:kind==='bounty'?.82:kind==='merchant'?.48:.59;
+  const shipClass=main?player.shipType:(s.shipClass??0);
+  const size=(main?.84:kind==='boss'?1.04:kind==='guard'?.94:kind==='bounty'?.82:kind==='merchant'?.48:.59)*(1+shipClass*.12);
   const x=round(s.x),y=round(s.y+sin(clock*2+x)*1.25);
-  ellipse('#04244688',x,y,33*size,6*size);
+  const wake=shipClass===0?size*.72:size;
+  ellipse('#04244688',x,y,33*wake,6*wake);
   for(let j=0;j<28;j++){
     let t=(clock*.8+j*.071)%1;
-    const a=cos(j*23)*(33+t*10)*size,b=sin(j*23)*(5+t*4)*size;
+    const a=cos(j*23)*(33+t*10)*wake,b=sin(j*23)*(5+t*4)*wake;
     pixel(t<.42?'#aceff4':'#48badf',x+a,y+b,1+round((1-t)*4));
   }
   ctx.save();ctx.translate(x,y);ctx.scale(s.face,1);
-  ctx.drawImage(fleet[kind][Math.floor(clock*6)%4],-round(43*size),-round(74*size),round(86*size),round(78*size));
+  const shipStage=main?Math.min(2,player.level[3]):Math.min(2,s.shipRefit??0);
+  ctx.drawImage(fleet[kind][shipClass][shipStage][Math.floor(clock*6)%4],-round(43*size),-round(74*size),round(86*size),round(78*size));
   ctx.restore();
   if(!main&&(s===target||s.hp<s.max||(hostile(s)&&dist(player,s)<148))){
     pixel(ink,x-17,y+9,35,5);pixel('#fe4836',x-16,y+10,round(33*s.hp/s.max),3);
@@ -551,10 +640,11 @@ function draw(){
 let last=performance.now(),saved=0;
 function frame(now){
   const dt=clamp((now-last)/1000,0,.05);last=now;
-  if(!screenMode){
+  if(!screenMode&&!occasion.open){
     simulate(dt);draw();hud();
     if((saved+=dt)>2){saved=0;save()}
   }
+  checkRankChange();
   requestAnimationFrame(frame);
 }
 

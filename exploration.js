@@ -1,21 +1,21 @@
-﻿// Unbewohnte Inseln benutzen eigene Ankerplätze, ohne den Heimathafen zu ändern.
+// Unbewohnte Inseln benutzen eigene Ankerplätze, ohne den Heimathafen zu ändern.
 const wilds=islands.slice(ports.length);
-const islandNames=['Schlangeninsel','Mondriff','Möwenfels','Totenkopfinsel',
-  'Muschelbucht','Isla Niebla','Rabenklippe','Sturmkap','Isla Esmeralda',
-  'Perlenbank','Südwacht','Drachenzahn','Tortuga Chica','Krummer Sand','Windfels','Nadelöhr'];
+const islandNames=['Snake Island','Moon Reef','Gull Rock','Skull Island',
+  'Shell Bay','Isla Niebla','Raven Cliff','Storm Cape','Isla Esmeralda',
+  'Pearl Bank','Southwatch','Dragon’s Tooth','Tortuga Chica','Crooked Sands','Windrock','Needle’s Eye'];
 wilds.forEach((i,n)=>{
   i.islet=true;
   i.name=islandNames[n];
   i.dock.y=Math.min(i.dock.y,983);
 });
 const relics=[
-  ['Goldener Kompass','Warnt dich früher vor einem Sturm.','compass'],
-  ['Verstärkte Planken','Senken jeden Rumpfschaden um 10 %.','heart'],
-  ['Geheimes Ladefach','Bietet Platz für fünf weitere Waren.','crate'],
-  ['Seemanns-Amulett','Halbiert den Goldverlust bei Schiffbruch.','medal']
+  ['Golden Compass','Warns you of storms sooner.','compass'],
+  ['Reinforced Planking','Reduces all hull damage by 10%.','heart'],
+  ['Hidden Hold','Adds room for five more units of cargo.','crate'],
+  ['Sailor’s Amulet','Halves the gold you lose in a shipwreck.','medal']
 ];
-const discoveries=['Strände erkunden','Schiffbrüchige retten','Schatzkarten sammeln','Geheime Überfahrten',
-  'Piratenverstecke ausheben','Legendäre Schätze bergen','Expeditionen führen'];
+const discoveries=['Explore beaches','Rescue castaways','Collect treasure maps','Smuggle passengers',
+  'Raid pirate hideouts','Recover legendary treasures','Lead expeditions'];
 function explorationState(){
   return {sites:{},pieces:0,treasures:0,treasureId:null,relics:[],boughtPiece:false};
 }
@@ -29,7 +29,7 @@ function fragment(){
     e.treasureId=choices[Math.floor(Math.random()*choices.length)].id;
   }
   e.pieces++;
-  return e.pieces===4?' · Schatzkarte komplett!':' · Kartenstück '+e.pieces+'/4';
+  return e.pieces===4?' · Treasure map complete!':' · Map piece '+e.pieces+'/4';
 }
 function strangerAvailable(){
   const e=player.exploration;
@@ -38,22 +38,22 @@ function strangerAvailable(){
 const pieceCost=125;
 function strangerOffer(){
   if(!strangerAvailable())return '';
-  return '<div class="offer stranger">'+img('map')+'<div><b>Der Fremde am Fenster</b><p>„Diese Ecke einer alten Seekarte ist dein. Für '+pieceCost+' Gold.“</p></div>'+
-    button('Kaufen','fragment',player.gold<pieceCost)+'</div>';
+  return '<div class="offer stranger">'+img('map')+'<div><b>The Stranger by the Window</b><p>“This corner of an old chart is yours for '+pieceCost+' gold.”</p></div>'+
+    button('Buy','fragment',player.gold<pieceCost)+'</div>';
 }
 function buyPiece(){
   if(!port||!strangerAvailable()||player.gold<pieceCost)return;
   player.gold-=pieceCost;
   player.exploration.boughtPiece=true;
-  portNotice='Der Fremde übergibt dir das Pergament'+fragment();
+  portNotice='The stranger hands you the parchment'+fragment();
   sound('coin');showPort();
 }
 
 // Inselaufträge behalten einen eigenen Fortschritt, auch nach einem Hafenbesuch.
 const islandJobs={
-  rescue:{title:'Seenot',level:2,gold:70,fame:25,icon:'ship'},
-  secret:{title:'Geheime Passage',level:4,gold:90,fame:30,icon:'map'},
-  raid:{title:'Piratenversteck',level:5,gold:150,fame:50,icon:'wanted'},
+  rescue:{title:'Distress at Sea',level:2,gold:70,fame:25,icon:'ship'},
+  secret:{title:'Secret Passage',level:4,gold:90,fame:30,icon:'map'},
+  raid:{title:'Pirate Hideout',level:5,gold:150,fame:50,icon:'wanted'},
   voyage:{title:'Expedition',level:7,gold:260,fame:85,icon:'compass'}
 };
 for(const [kind,meta] of Object.entries(islandJobs))jobTitles[kind]=meta.title;
@@ -76,22 +76,22 @@ function jobSite(j){
   return islands[j.kind==='voyage'&&j.stage!=='out'?j.second:j.site];
 }
 function islandGoal(j){
-  if(j.stage==='back')return 'Zurück nach '+ports[j.to].name;
-  if(j.stage==='fight')return 'Besiege die Nachtwache.';
-  return 'Lande auf '+jobSite(j).name+'.';
+  if(j.stage==='back')return 'Return to '+ports[j.to].name;
+  if(j.stage==='fight')return 'Defeat the Night Watch.';
+  return 'Land on '+jobSite(j).name+'.';
 }
 function islandStory(j){
   const isle=islands[j.site].name,home=ports[j.to].name;
   if(j.stage==='back'){
-    const proof=j.kind==='rescue'?j.name:'Das Logbuch der Piraten';
-    return proof+' ist an Bord. Kehre nach '+home+' zurück.';
+    const proof=j.kind==='rescue'?j.name:'The pirates’ logbook';
+    return proof+' is aboard. Return to '+home+'.';
   }
-  if(j.stage==='fight')return 'Besiege die Nachtwache mit den dunklen Segeln vor '+jobSite(j).name+'. Bring ihr Logbuch nach '+home+'.';
-  if(j.stage==='second')return 'Die Inschrift weist nach '+jobSite(j).name+'. Dort bewachen Piraten das verschollene Logbuch.';
-  if(j.kind==='rescue')return '„Seit dem Sturm fehlt jede Spur von '+j.name+'. Suche auf '+isle+' und bring '+j.name+' nach '+home+' zurück.“';
-  if(j.kind==='secret')return '„'+j.name+' muss unbemerkt nach '+isle+'. Setze unseren Gast direkt am Strand ab.“';
-  if(j.kind==='raid')return '„Auf '+isle+' sitzt eine Piratenbande. Besiege ihr Wachschiff und bring das Logbuch als Beweis nach '+home+'.“';
-  return '„Entziffere die Inschrift auf '+isle+', folge ihr zu einer zweiten Insel und erkämpfe das Logbuch. Wir erwarten dich in '+home+'.“';
+  if(j.stage==='fight')return 'Defeat the Night Watch off '+jobSite(j).name+'. Look for dark sails. Bring its logbook to '+home+'.';
+  if(j.stage==='second')return 'The inscription points to '+jobSite(j).name+', where pirates guard the missing logbook.';
+  if(j.kind==='rescue')return '“There’s been no sign of '+j.name+' since the storm. Search '+isle+' and bring '+j.name+' back to '+home+'.”';
+  if(j.kind==='secret')return '“Get '+j.name+' to '+isle+' without being seen. Drop our guest off on the beach.”';
+  if(j.kind==='raid')return '“A gang of pirates is holed up on '+isle+'. Defeat their patrol ship and bring its logbook to '+home+' as proof.”';
+  return '“Decipher the inscription on '+isle+', follow its clues to a second island, and fight for the logbook. We’ll be waiting in '+home+'.”';
 }
 function missionAshore(i){
   const j=player.contract;
@@ -121,12 +121,12 @@ function advanceIslandJob(i){
   else{
     j.stage='fight';
     const home={x:i.dock.x-85,y:i.dock.y};
-    const level=rankLevel();
-    const base=pirateStrength('guard',level);
+    const level=rankLevel(),hull=enemyHull(level);
+    const base=pirateStrength('guard',level,hull.shipClass,hull.shipRefit);
     const hits=10+Math.max(0,level-5)*2;
-    const hp=Math.max(base,(20+player.level[0]*10)*hits)*
+    const hp=Math.max(base,currentHull().damage*hits)*
       (j.kind==='voyage'?1.45:1);
-    player.ships.push({id:nextShipId(),type:'guard',name:'Nachtwache',...home,home,
+    player.ships.push({id:nextShipId(),type:'guard',name:'Night Watch',...home,home,...hull,
       hp,max:hp,face:1,cd:.9,respawn:0});
     draw();
   }
@@ -136,7 +136,7 @@ function guardDefeated(){
   player.ships=player.ships.filter(s=>s.type!=='guard');
   player.contract.stage='back';
   sound('coin');
-  return 'Logbuch erbeutet · Zurück nach '+ports[player.contract.to].name+' · '+fameChange(10);
+  return 'Logbook captured · Return to '+ports[player.contract.to].name+' · '+fameChange(10);
 }
 
 // Nicht freigeschaltete Begegnungen zählen als leere Bucht.
@@ -155,13 +155,13 @@ function nextVisitTime(){
   return player.time+60*(7+Math.floor(Math.random()*8));
 }
 const encounters={
-  beach:['Verlassener Strand','Im angespülten Tang glitzert etwas.','Strand absuchen','sun'],
-  hut:['Verlassene Hütte','Unter dem morschen Boden findest du eine verschlossene Kiste.','Kiste öffnen','crate'],
-  empty:['Einsame Bucht','Außer Muscheln und alten Fußspuren findest du hier nichts.','Weitersegeln','anchor'],
-  ruins:['Versunkener Tempel','Zwischen den Steinen steckt eine wasserdichte Kupferrolle.','Rolle öffnen','map'],
-  smugglers:['Schmugglerlager','','Handeln','rum'],
-  rescue:['Schiffbrüchige','','An Bord nehmen','ship'],
-  raid:['Piratenversteck','','Auftrag annehmen','wanted']
+  beach:['Deserted Beach','Something glints in the washed-up seaweed.','Search the Beach','sun'],
+  hut:['Abandoned Hut','You find a locked chest beneath the rotting floorboards.','Open Chest','crate'],
+  empty:['Lonely Cove','You find nothing but shells and old footprints.','Keep Sailing','anchor'],
+  ruins:['Sunken Temple','A sealed copper scroll case lies between the stones.','Open Scroll Case','map'],
+  smugglers:['Smugglers’ Camp','','Trade','rum'],
+  rescue:['Castaways','','Take Aboard','ship'],
+  raid:['Pirate Hideout','','Accept Contract','wanted']
 };
 function siteState(i){
   const sites=player.exploration.sites;
@@ -187,23 +187,23 @@ function siteState(i){
 }
 function encounterView(i){
   const s=siteState(i);
-  if(s.until&&s.kind!=='empty')return '<p>Du hast diese Insel bereits erkundet.</p>';
+  if(s.until&&s.kind!=='empty')return '<p>You’ve already explored this island.</p>';
   let [title,text,label,icon]=encounters[s.kind];
   if(s.kind==='empty')return '<h2>'+title+'</h2><p>'+text+'</p>';
   let disabled=false;
 
   if(s.job){
-    text=s.kind==='rescue'?'„Ich bin '+s.job.name+'. Mein Schiff ist am Riff zerschellt. Bring mich nach '+ports[s.job.to].name+'!“':islandStory(s.job);
+    text=s.kind==='rescue'?'“I’m '+s.job.name+'. My ship broke up on the reef. Take me to '+ports[s.job.to].name+'!”':islandStory(s.job);
     text+='<br><b>'+jobReward(s.job)+'</b>';
-    if(player.contract){text+='<br>Schließe zuerst deinen laufenden Auftrag ab.';disabled=true}
-    else if(rankLevel()<islandJobs[s.kind].level){text+='<br>Ab Stufe '+islandJobs[s.kind].level+'.';disabled=true}
+    if(player.contract){text+='<br>Finish your current contract first.';disabled=true}
+    else if(rankLevel()<islandJobs[s.kind].level){text+='<br>Available from rank '+islandJobs[s.kind].level+'.';disabled=true}
   }
   if(s.kind==='smugglers'){
     const unit=s.item===3?Math.max(28,Math.round(ports[4].prices[3]*.68)):8;
     s.unitPrice=unit;
-    text='„'+s.amount+' × '+goods[s.item]+' für '+s.amount*unit+' Gold. Kein Wort zur Hafenwache!“<br><b>Der Handel kostet 5 Ruhm.</b>';
-    if(cargo()+s.amount>capacity()){text+='<br>Zu wenig Platz im Laderaum.';disabled=true}
-    if(player.gold<s.amount*unit){text+='<br>Zu wenig Gold.';disabled=true}
+    text='“'+s.amount+' × '+goods[s.item]+' for '+s.amount*unit+' gold. Not a word to the harbor watch!”<br><b>This deal costs 5 reputation.</b>';
+    if(cargo()+s.amount>capacity()){text+='<br>Not enough cargo space.';disabled=true}
+    if(player.gold<s.amount*unit){text+='<br>Not enough gold.';disabled=true}
   }
   return '<div class="shore">'+img(icon)+'<div><h2>'+title+'</h2><p>'+text+'</p></div></div>'+button(label,'explore',disabled,'primary');
 }
@@ -216,7 +216,7 @@ function exploreSite(){
   if(s.job){
     if(player.contract||rankLevel()<islandJobs[s.kind].level)return;
     player.contract=s.job;
-    notice='Auftrag angenommen';
+    notice='Contract accepted';
   }else if(s.kind==='smugglers'){
     const unit=s.unitPrice??(s.item===3?Math.max(28,Math.round(ports[4].prices[3]*.68)):8);
     if(player.gold<s.amount*unit||cargo()+s.amount>capacity())return;
@@ -225,7 +225,7 @@ function exploreSite(){
   }else{
     const n=s.kind==='hut'?Math.min(s.amount,capacity()-cargo()):0;
     player.gold+=s.gold;player.goods[s.item]+=n;
-    notice='+'+s.gold+' Gold'+(n?' · +'+n+' × '+goods[s.item]:'');
+    notice='+'+s.gold+' gold'+(n?' · +'+n+' × '+goods[s.item]:'');
     if(s.kind==='ruins'||(s.kind==='hut'&&(s.gold%2===0||(rankLevel()>=6&&!player.career.legend))))notice+=fragment();
   }
   finishVisit(i);
@@ -253,22 +253,22 @@ function showIsland(notice='',showEncounter=!notice){
   let html='<div class="coast"><canvas id="coastline" width="300" height="116"></canvas></div>';
   if(notice)html+='<div class="notice" role="status">'+notice+'</div>';
   if(j){
-    const label=j.stage==='fight'?'Wachschiff angreifen':j.kind==='rescue'?'An Bord nehmen':j.kind==='secret'?'Gast absetzen':
-      j.kind==='voyage'&&j.stage==='out'?'Inschrift lesen':'Versteck aufspüren';
+    const label=j.stage==='fight'?'Attack Patrol Ship':j.kind==='rescue'?'Take Aboard':j.kind==='secret'?'Drop Off Passenger':
+      j.kind==='voyage'&&j.stage==='out'?'Read Inscription':'Find the Hideout';
     html+='<h2>'+jobTitles[j.kind]+'</h2><p>'+islandStory(j)+'</p>'+primary(label,'islandjob');
   }else if(visitedForJob(i)){
     html+='<p>'+islandStory(player.contract)+'</p>';
   }else if(showEncounter)html+=encounterView(i);
   const e=player.exploration;
-  if(canDig())html+=' '+button('Nach Schatz graben','dig');
-  html+='<div class="spread footer">'+button('Schatzkarte · '+e.pieces+'/4','treasure')+button('Ablegen','close')+'</div>';
+  if(canDig())html+=' '+button('Dig for Treasure','dig');
+  html+='<div class="spread footer">'+button('Treasure Map · '+e.pieces+'/4','treasure')+button('Set Sail','close')+'</div>';
   show('island',i.name,html,'palm');
   drawCoast(i);
 }
 function digTreasure(){
   const e=player.exploration;
   if(!canDig())return;
-  if(e.treasureId!==ashore.id){showIsland('Nur Sand. Vergleiche die Küste noch einmal mit deiner Karte.',true);return}
+  if(e.treasureId!==ashore.id){showIsland('Just sand. Compare the coastline with your map again.',true);return}
   finishVisit(ashore);
   const rare=rankLevel()>=6;
   if(rare)player.career.legend=true;
@@ -280,8 +280,8 @@ function digTreasure(){
   player.gold+=gold;
   const fame=fameChange(rare?80:45);
   progress();sound('win');
-  show('island',rare?'Legendärer Schatz':'Schatz gehoben!',
-    '<div class="summary">+'+gold+' Gold · '+fame+'</div>'+
-    (prize!=null?'<div class="shore">'+img(relics[prize][2])+'<div><h2>'+relics[prize][0]+'</h2><p>'+relics[prize][1]+' Der Fund bleibt dauerhaft an Bord.</p></div></div>':'')+
-    '<p>Die nächste Suche beginnt mit einem neuen Kartenstück.</p>'+primary('Zurück zum Strand','shore'),'chest');
+  show('island',rare?'Legendary Treasure':'Treasure recovered!',
+    '<div class="summary">+'+gold+' gold · '+fame+'</div>'+
+    (prize!=null?'<div class="shore">'+img(relics[prize][2])+'<div><h2>'+relics[prize][0]+'</h2><p>'+relics[prize][1]+' This relic stays aboard permanently.</p></div></div>':'')+
+    '<p>Find a new map piece to start the next treasure hunt.</p>'+primary('Back to the Beach','shore'),'chest');
 }

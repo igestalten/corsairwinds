@@ -1,4 +1,4 @@
-﻿// Pixelwerkstatt – die Grafiken entstehen einmalig beim Laden.
+// Pixelwerkstatt – die Grafiken entstehen einmalig beim Laden.
 const PI=Math.PI, sin=Math.sin, cos=Math.cos, round=Math.round;
 function randomSeed(seed){
   return ()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
@@ -115,11 +115,42 @@ function sprite(kind){
 }
 const art={};
 for(const name of ['logo','gold','crate','heart','sun','anchor','map','cannon','ship','coffee','rum','silk','gem'])art[name]=sprite(name);
-function shipSprite(kind,frame){
+function shipSprite(kind,frame,shipClass=0,stage=0){
   const g=surface(86,78),{box:b,line:l,poly:p,oval:o}=painter(g);
   const hostile=kind==='enemy'||kind==='boss'||kind==='bounty'||kind==='guard', merchant=kind==='merchant';
   const rope='#392634', wood='#a54b21',tan='#ed9437';
+  const hullWidth=[.78,.94,1.1][shipClass],hullHeight=[.82,.96,1.08][shipClass];
+  g.translate(43,39);g.scale(hullWidth,hullHeight);g.translate(-43,-39);
   const colors=kind==='guard'?['#09111e','#111b33','#253754','#52708e']:kind==='bounty'?['#481577','#822cce','#a94dec','#df93ff']:hostile?['#711c28','#b32527','#ef4030','#ff7951']:['#91614a','#e3ad6d','#ffdf9a','#fff6cd'];
+  if(shipClass===0){
+    // Flacher Rumpf, ein Mast mit Gaffelsegel und dreieckigem Vorsegel.
+    const [rim,shadow,cloth,light]=colors;
+    g.resetTransform();
+    l(rope,16,61,44,21);l(rope,44,21,72,59);
+    b(ink,43,17,3,49);b(tan,44,17,1,48);
+    l(ink,16,31,44,26,2);l(tan,17,31,43,26);
+    p(rim,17,33,42,28,42,59,12,57,18,47,19,40);
+    p(shadow,19,33,41,29,41,57,15,56,20,45);
+    p(cloth,20,34,41,30,41,54,18,54,22,44);
+    p(light,22,34,40,30,40,51,21,52,24,44);
+    l(rope,12,57,44,59,2);
+    p(rim,47,29,70,58,47,61);p(shadow,48,32,68,57,48,59);
+    p(cloth,49,35,65,56,49,57);p(light,50,38,61,54,50,55);
+    if(!merchant){
+      g.save();g.translate(31,43);g.scale(.67,.67);skull(g,0,0);g.restore();
+    }
+    for(let i=0;i<15;i++)b(merchant?'#137578':ink,43-i,17+sin(frame*PI/2+i*.4),1,7-(i>11?2:0));
+    if(!merchant){o(bone,36,20,2,2);b(ink,35,20,3)}
+    l(rope,58,64,74,57,2);l(tan,58,64,74,57);
+    p(ink,14,60,26,61,31,64,55,64,70,60,63,69,55,74,25,74,17,70);
+    p(wood,16,62,26,63,31,66,55,66,66,63,59,70,53,72,25,72,19,69);
+    l(tan,17,62,31,65);b(tan,31,65,25);l(tan,55,65,66,62);
+    b('#632d22',22,69,36,2);
+    for(let i=0;i<2+stage;i++)b(ink,30+i*7,66,4,3);
+    if(stage)b(honey,23,70,34);
+    if(stage===2){b(ink,15,58,11,4);b(honey,16,59,9,2)}
+    return g.canvas;
+  }
   // Heck, Deck und Rumpf
   p(ink,7,52,24,52,30,58,59,58,81,52,70,62,64,71,53,75,20,74,10,67);
   p('#683123',9,55,23,54,30,60,61,60,76,55,64,69,55,72,21,72,12,65);
@@ -130,8 +161,11 @@ function shipSprite(kind,frame){
   for(let i=0;i<3;i++){b(ink,11+4*i,56,3,4);b(honey,12+4*i,56,2,3)}
   l(honey,11,61,27,66);l(tan,27,68,62,68);l(tan,62,68,74,57);
   l(rope,58,61,83,49,2);l(tan,58,61,83,49);
-  l(rope,5,52,18,20);l(rope,18,20,39,9);l(rope,39,10,60,23);l(rope,60,23,82,49);
-  for(const [x,y] of [[17,18],[59,20],[39,4]]){
+  const sideMasts=shipClass===1?[[59,20]]:[[17,18],[59,20]];
+  if(shipClass===1)l(rope,7,52,39,9);
+  else {l(rope,5,52,18,20);l(rope,18,20,39,9)}
+  l(rope,39,10,60,23);l(rope,60,23,82,49);
+  for(const [x,y] of [...sideMasts,[39,4]]){
     b(rope,x-1,y,3,60-y);b(tan,x,y,1,60-y);
     l(rope,x,y+7,x-11,58);l(rope,x,y+7,x+12,58);
     b(ink,x-4,y+7,9,3);b(honey,x-3,y+8,7);
@@ -152,7 +186,7 @@ function shipSprite(kind,frame){
   }
   p(colors[1],65,31,79,49,66,54);p(colors[3],66,34,77,48,68,51);
   sail(50,31,14,11);sail(49,44,17,11);
-  sail(8,29,15,10);sail(7,41,17,10);
+  if(shipClass===2){sail(8,29,15,10);sail(7,41,17,10)}
   sail(29,15,19,13);sail(26,31,25,24);
   if(!merchant){
     const emblem=hostile?'#fff1c8':'#352334';
@@ -166,11 +200,26 @@ function shipSprite(kind,frame){
     b(merchant?'#137578':ink,38-i,y,1,9-(i>13?round((i-13)/2):0));
   }
   if(!merchant){o(bone,30,6,2,2);b(ink,29,6,3);b(bone,29,8,3)}
-  for(const [x,y] of [[17,18],[59,20]]){b('#b71e26',x-10,y,11,4);b('#ff4933',x-7,y,8,2);b(honey,x,y-1,2,2)}
+  for(const [x,y] of sideMasts){b('#b71e26',x-10,y,11,4);b('#ff4933',x-7,y,8,2);b(honey,x,y-1,2,2)}
+  // Ausbau zeigt sich an Kanonenpforten, verstärktem Deck und zusätzlicher Takelage.
+  for(let i=0;i<2+stage*2;i++){
+    const x=25+i*7;
+    b('#251b24',x,63,3,3);b(stage>0?colors[3]:tan,x+1,63,1,1);
+  }
+  if(stage>0){
+    p('#543224',9,55,18,55,18,59,10,59);p(tan,10,55,17,55,17,57,10,57);
+    b(colors[2],38,5,4,2);b(colors[3],39,4,2,1);
+  }
+  if(stage>1){
+    p('#543224',8,52,21,52,20,56,9,56);p(colors[2],9,52,20,52,19,54,10,54);
+    if(shipClass===2){b(colors[3],15,17,2,5);b(colors[2],17,17,5,3);b(colors[3],17,20,4,2);
+    l(honey,18,20,18,25)}
+  }
   return g.canvas;
 }
 const fleet={};
-for(const type of ['player','enemy','merchant','boss','bounty','guard'])fleet[type]=[0,1,2,3].map(i=>shipSprite(type,i));
+for(const type of ['player','enemy','merchant','boss','bounty','guard'])
+  fleet[type]=[0,1,2].map(shipClass=>[0,1,2].map(stage=>[0,1,2,3].map(frame=>shipSprite(type,frame,shipClass,stage))));
 function portrait(){
   const g=surface(44,44),{box:b,line:l,oval:o,poly:p}=painter(g);
   const skin='#e99150',light='#ffca79',red='#cc3222',hair='#55241e';
@@ -251,7 +300,7 @@ function governorPortrait(){
   return g.canvas;
 }
 art.governor=governorPortrait();
-art.wanted=fleet.bounty[1];
+art.wanted=fleet.bounty[0][0][1];
 function krakenSprite(phase){
   const g=surface(114,76),{box:b,oval:o,line:l}=painter(g);
   const dark='#29132c',shadow='#70203e',red='#c23146',pink='#ff725c';
@@ -318,3 +367,60 @@ function stormCloud(){
   return g.canvas;
 }
 art.storm=stormCloud();
+
+// Hafenpanorama für den Stapellauf.
+function launchScene(){
+  const g=surface(320,144),{box:b,line:l,oval:o,poly:p}=painter(g);
+  const rand=randomSeed(875);
+  const sky=['#263777','#4e79ae','#70bebf','#ffca83','#fff0ad'];
+  const seaColors=['#409ca8','#217792','#17517b','#112d53'];
+  [0,19,43,64,78].forEach((y,i)=>b(sky[i],0,y,320,92-y));
+  const sun=78;
+  o(sky[4],sun,66,26,26);o('#fffad3',sun,66,21,21);
+  for(let i=0;i<34;i++){
+    const x=rand()*320,y=rand()*68,w=6+rand()*32;
+    o(sky[Math.floor(y/24)],x,y,w,1+rand()*4);b(sky[3],x-w,y+3,w*1.6);
+  }
+  for(let x=0;x<320;x++){
+    const y=round(81+sin(x*.06)*5+sin(x*.15)*3+rand()*2);
+    b('#995069',x,y,1,93-y);
+  }
+  for(let i=0;i<30;i++){
+    const x=i<15?i*6:222+i*3,y=68+rand()*18;
+    b('#412e4a',x,y,12,93-y);p('#241f3d',x-2,y,x+5,y-6,x+13,y);
+    for(let j=0;j<3;j++)b(honey,x+2+j*3,y+2,1,3);
+  }
+  p('#1b1b38',21,92,26,51,34,51,39,92);b('#ffe691',26,44,8,7);
+  b(ink,23,50,14,2);p(ink,22,44,30,36,38,44);
+  b('#1c203c',0,89,320,4);
+  for(let i=0;i<4;i++)b(seaColors[i],0,93+i*13,320,13);
+  for(let i=0;i<510;i++){
+    const x=rand()*320,y=rand()*51;
+    b(Math.abs(x-sun)<rand()*(15+y*.6)?sky[3]:seaColors[Math.floor(rand()*4)],x,93+y,2+rand()*11);
+  }
+  for(let i=0;i<7;i++){
+    const x=98+i*9,y=27+sin(i)*7;
+    l(ink,x-3,y,x,y+2);l(ink,x,y+2,x+3,y-1);
+  }
+  const w=[78,108,132][player.shipType],h=round(w*.9),x=172;
+  o('#10273e',x,118,w*.4,3);
+  g.drawImage(fleet.player[player.shipType][Math.min(2,player.level[3])][1],x-w/2,123-h,w,h);
+  for(let i=0;i<32;i++)b('#b2ece3',x+(rand()-.5)*w,118+rand()*5,rand()*8+1);
+  for(const left of [true,false]){
+    g.save();if(!left){g.translate(320,0);g.scale(-1,1)}
+    p('#15152c',0,105,66,144,0,144);
+    for(let i=0;i<5;i++){b('#17172d',i*13,98+i*8,7,48);b('#965037',i*13,98+i*8,7,2)}
+    l('#231b2e',0,99,65,139,3);g.restore();
+  }
+
+    for(const [a,y] of [[56,30],[273,38],[197,24]]){
+      for(let j=0;j<16;j++){
+        const t=j*PI/8,r=9+rand()*12;
+        l(j%2?bone:honey,a+cos(t)*6,y+sin(t)*6,a+cos(t)*r,y+sin(t)*r);
+        b(bone,a+cos(t)*(r+3),y+sin(t)*(r+3),2,2);
+      }
+    }
+
+    for(let i=0;i<3;i++){const a=i*24;b(ink,a,116-i*5,25,30);o(ink,a+11,111-i*5,9,10);l(ink,a+20,122-i*5,a+29,103-i*5,4)}
+  return g.canvas.toDataURL();
+}
