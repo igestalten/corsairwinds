@@ -34,7 +34,7 @@ const baseSpeed=64,sailBoost=14;
 const shipTypes=[
   {name:'Sloop',price:0,hp:0,cargo:0,speed:0,damage:0},
   {name:'Brig',price:3500,hp:25,cargo:6,speed:4,damage:5},
-  {name:'Galleon',price:9000,hp:55,cargo:14,speed:-2,damage:10}
+  {name:'Galleon',price:7000,hp:55,cargo:14,speed:-2,damage:10}
 ];
 function shipStats(type=player.shipType,levels=player.level){
   const t=shipTypes[clamp(type,0,2)];
@@ -356,7 +356,8 @@ function dropGoods(ship,amount){
 function dropPirateLoot(ship,boss=false){
   if(Math.random()<.45){
     const gold=boss?100+Math.floor(Math.random()*101):15+ship.shipClass*10+Math.floor(Math.random()*26);
-    player.loot.push({x:ship.x,y:ship.y,item:null,gold});
+    const reward=round(gold*(1+captainGoldBonusPercent(rankLevel())/100));
+    player.loot.push({x:ship.x,y:ship.y,item:null,gold:reward});
   }else{
     const emerald=Math.random()<.08;
     const item=emerald?3:Math.floor(Math.random()*3);
@@ -498,7 +499,8 @@ function drawShip(s){
   const main=s===player,kind=main?'player':s.type;
   const shipClass=main?player.shipType:(s.shipClass??0);
   const size=(main?.84:kind==='boss'?1.04:kind==='guard'?.94:kind==='bounty'?.82:kind==='merchant'?.48:.59)*(1+shipClass*.12);
-  const x=round(s.x),y=round(s.y+sin(clock*2+x)*1.25);
+  const x=round(s.x),y=round(s.y);
+  const swell=clock*1.35+(s.id??0)*.71;
   const wake=shipClass===0?size*.72:size;
   ellipse('#04244688',x,y,33*wake,6*wake);
   for(let j=0;j<28;j++){
@@ -506,7 +508,10 @@ function drawShip(s){
     const a=cos(j*23)*(33+t*10)*wake,b=sin(j*23)*(5+t*4)*wake;
     pixel(t<.42?'#aceff4':'#48badf',x+a,y+b,1+round((1-t)*4));
   }
-  ctx.save();ctx.translate(x,y);ctx.scale(s.face,1);
+  ctx.save();
+  ctx.translate(x,s.y+sin(swell)*.65);
+  ctx.rotate(cos(swell)*.012);
+  ctx.scale(s.face,1);
   const shipStage=main?Math.min(2,player.level[3]):Math.min(2,s.shipRefit??0);
   ctx.drawImage(fleet[kind][shipClass][shipStage][Math.floor(clock*6)%4],-round(43*size),-round(74*size),round(86*size),round(78*size));
   ctx.restore();

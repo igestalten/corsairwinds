@@ -420,8 +420,8 @@ function reputation(){
   const info=next?(next[0]-player.fame)+' more reputation to reach '+next[1]+'.':'You’ve reached the highest rank.';
   const list=ranks.map(([n,name],i)=>'<li class="'+(level===i+1?'current':'')+'"><span>'+(i+1)+' · '+name+'<span class="unlock">'+discoveries[i]+'</span></span><b>'+n+'</b></li>').join('');
   show('ranks','Reputation & Ranks','<h2>'+rankTitle()+' · '+player.fame+' reputation</h2><p>'+info+'</p>'+
-    '<ol>'+list+'</ol><p>From rank '+contractLevel+', you can take contracts. Each rank above 1 adds 5% more gold to new contracts. Current bonus <b>+'+
-    Math.max(0,level-1)*5+' %</b>.</p><p>Pirate defeated +10 · Red Corsair +60<br>Merchant attacked −15 · sinking it −25 more</p>'+
+    '<ol>'+list+'</ol><p>From rank '+contractLevel+', you can take contracts. Each rank above 1 adds 5% more gold to new contracts. From Captain onward, the bonus gains another '+captainGoldBonus+' percentage points. Current bonus <b>+'+
+    contractGoldBonusPercent(level)+' %</b>.</p><p>Pirate defeated +10 · Red Corsair +60<br>Merchant attacked −15 · sinking it −25 more</p>'+
     '<div class="stack">'+button('Rank Challenges','story')+primary('Keep Sailing','close')+'</div>','medal');
 }
 function confirmRaid(s){

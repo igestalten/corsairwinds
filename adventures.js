@@ -4,6 +4,9 @@ const ranks=[
   [430,'Captain'],[675,'Commodore'],[1000,'Admiral']
 ];
 const contractLevel=2,contractPenalty=10;
+const captainGoldBonus=10;
+const captainGoldBonusPercent=rank=>rank>=5?captainGoldBonus:0;
+const contractGoldBonusPercent=rank=>Math.max(0,rank-1)*5+captainGoldBonusPercent(rank);
 const [contractFame,contractRank]=ranks[contractLevel-1];
 const rankLevel=()=>ranks.filter(([threshold])=>player.fame>=threshold).length;
 const rankTitle=()=>ranks[rankLevel()-1]?.[1]??'Disgraced';
@@ -55,7 +58,7 @@ function offers(from){
   const rand=randomSeed(player.offerSeed^Math.imul(day,0x9e3779b9)^Math.imul(from.id+1,0x85ebca6b)^Math.imul(player.completed,0x27d4eb2d));
   const pickIndex=n=>Math.floor(rand()*n);
   const first=pickIndex(ports.length-1);
-  const bonus=1+Math.max(0,rankLevel()-1)*.05;
+  const bonus=1+contractGoldBonusPercent(rankLevel())/100;
   function job(kind,offset,gold,fame){
     const to=(from.id+1+(first+offset)%(ports.length-1))%ports.length;
     return {kind,from:from.id,to,gold:round((gold+dist(from,ports[to])*.05)*bonus),fame};
@@ -125,20 +128,17 @@ function deliver(){
   portNotice=finishContract();
   tab=port.major?'governor':'bar';
 }
-function timeLeft(job){
-  return Math.max(0,Math.ceil(job.deadline-player.time));
-}
 function jobGoal(job){
   if(islandJobs[job.kind])return islandGoal(job);
   const town=ports[job.to].name;
   if(job.kind==='freight')return job.loaded+'/'+job.amount+' '+goods[job.item]+' to '+town;
-  if(job.kind==='passage')return town+' · '+timeLeft(job)+' s';
+  if(job.kind==='passage')return town;
   return 'Find '+job.name;
 }
 function jobDescription(job){
   if(islandJobs[job.kind])return islandStory(job);
   const town=ports[job.to].name;
-  if(job.kind==='passage')return 'Bring '+job.name+' to '+town+'. '+(job.deadline?'Time left: '+timeLeft(job):'Time limit: '+job.seconds)+' seconds.';
+  if(job.kind==='passage')return 'Bring '+job.name+' to '+town+'.';
   if(job.kind==='bounty')return 'Look for '+job.name+' '+searchAreas[job.to].dir+' '+town+'. Watch for purple sails.';
   let info='Bring '+job.amount+' × '+goods[job.item]+' to '+town+'. ';
   if(job.loaded==null)return info+'The cargo is provided.';

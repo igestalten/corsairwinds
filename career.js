@@ -111,7 +111,7 @@ function homecoming(){
     c.stage==='choice'?'':'The five ports are safe. Will you drop anchor at Port Sol one last time?';
   const stats=[['Day',1+Math.floor(p.time/60)],['Victories',p.kills],['Contracts',p.completed],['Treasures',p.exploration.treasures],['Reputation',p.fame],['Gold',p.gold]];
   const actions=retired?
-    button('Keep Sailing','continue')+primary('New Voyage','confirm'):
+    primary('New Voyage','confirm'):
     button('Retire','retire')+primary('Keep Sailing','continue');
   show('finale',title,'<img class="sunset" src="admiral.png" alt="The admiral looks out at his ship off Port Sol at sunset.">'+
     '<small>'+(retired?'The End':'Admiral · All seven rank challenges complete')+'</small><h1>'+title+'</h1>'+(caption?'<p>'+caption+'</p>':'')+

@@ -60,7 +60,7 @@ for(const [kind,meta] of Object.entries(islandJobs))jobTitles[kind]=meta.title;
 function islandJob(kind,from,site,name,second){
   const meta=islandJobs[kind];
   return {kind,from:from.id,to:from.id,site:site.id,second:second?.id,name,stage:'out',
-    gold:round(meta.gold*(1+.05*Math.max(0,rankLevel()-1))),fame:meta.fame};
+    gold:round(meta.gold*(1+contractGoldBonusPercent(rankLevel())/100)),fame:meta.fame};
 }
 function islandOffers(from,pickIndex){
   const available=[];
@@ -272,7 +272,7 @@ function digTreasure(){
   finishVisit(ashore);
   const rare=rankLevel()>=6;
   if(rare)player.career.legend=true;
-  const gold=rare?250:120;
+  const gold=round((rare?250:120)*(1+captainGoldBonusPercent(rankLevel())/100));
   const remaining=relics.map((_,n)=>n).filter(n=>!hasRelic(n));
   const prize=remaining[Math.floor(Math.random()*remaining.length)];
   if(prize!=null)e.relics.push(prize);
