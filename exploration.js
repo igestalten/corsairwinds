@@ -103,6 +103,7 @@ function visitedForJob(i){
   return j&&islandJobs[j.kind]&&(j.site===i.id||jobSite(j)===i);
 }
 function advanceIslandJob(i){
+  if(isPearlReturn(i))return;
   const j=missionAshore(i);
   if(!j)return;
   if(j.stage==='fight'){
@@ -209,7 +210,7 @@ function encounterView(i){
 }
 function exploreSite(){
   const i=ashore;
-  if(!i||visitUsed||visitedForJob(i))return;
+  if(!i||visitUsed||visitedForJob(i)||isPearlReturn(i))return;
   const s=siteState(i);
   if(s.until)return;
   let notice='';
@@ -238,7 +239,7 @@ function finishVisit(i){
   sites[i.id]={turn:sites[i.id]?.turn??0,until:nextVisitTime()};
 }
 function canDig(){
-  return ashore&&!visitUsed&&!visitedForJob(ashore)&&player.exploration.pieces===4;
+  return ashore&&!visitUsed&&!visitedForJob(ashore)&&!isPearlReturn(ashore)&&player.exploration.pieces===4;
 }
 function openIsland(i){
   stop();shots=[];player.hazard=null;player.moving=false;
@@ -251,6 +252,12 @@ function openIsland(i){
 function showIsland(notice='',showEncounter=!notice){
   const i=ashore,j=missionAshore(i);
   let html='<div class="coast"><canvas id="coastline" width="300" height="116"></canvas></div>';
+  if(isPearlReturn(i)){
+    html+=pearlShoreView(i)+'<div class="stack">'+button('Set Sail','close')+'</div>';
+    show('island',i.name,html,'palm');
+    drawCoast(i);
+    return;
+  }
   if(notice)html+='<div class="notice" role="status">'+notice+'</div>';
   if(j){
     const label=j.stage==='fight'?'Attack Patrol Ship':j.kind==='rescue'?'Take Aboard':j.kind==='secret'?'Drop Off Passenger':
@@ -259,6 +266,7 @@ function showIsland(notice='',showEncounter=!notice){
   }else if(visitedForJob(i)){
     html+='<p>'+islandStory(player.contract)+'</p>';
   }else if(showEncounter)html+=encounterView(i);
+  html+=pearlShoreView(i);
   const e=player.exploration;
   if(canDig())html+=' '+button('Dig for Treasure','dig');
   html+='<div class="spread footer">'+button('Treasure Map · '+e.pieces+'/4','treasure')+button('Set Sail','close')+'</div>';

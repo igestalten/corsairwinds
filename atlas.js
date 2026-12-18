@@ -25,7 +25,7 @@ function drawCoast(i){
   g.drawImage(sea.canvas,round(i.x-150/scale),round(i.y-58/scale-9),round(300/scale),round(116/scale),0,0,300,116);
   const j=missionAshore(i),s=player.exploration.sites[i.id];
   const kind=j?.kind==='voyage'?(j.stage==='out'?'ruins':'raid'):j?.kind||(!s?.until&&s?.kind);
-  drawLandmark(g,kind);
+  if(!isPearlReturn(i))drawLandmark(g,kind);
   g.drawImage(fleet.player[player.shipType][Math.min(2,player.level[3])][0],232,58,50,45);
 }
 function drawLandmark(g,kind){
@@ -164,7 +164,7 @@ function drawParchment(e){
 let hoveredIsland=null;
 function drawShoreLabel(){
   const near=nearShore(),i=hoveredIsland||near;
-  setText('dockText',near?'Go Ashore':'Dock');
+  setText('dockText',nearbyDistress()?'Board':near?'Go Ashore':'Dock');
   if(!i)return;
   ctx.font='bold 11px Georgia';ctx.textAlign='center';ctx.lineWidth=3;
   const x=clamp(i.x,cx+53,cx+vw-53),y=Math.max(cy+18,i.y-i.h-25);

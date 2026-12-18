@@ -151,7 +151,7 @@ function jobReward(job){return job.gold+' gold · '+job.fame+' reputation'}
 function checkPassage(){
   const p=player;
   if(p.contract?.kind==='passage'&&p.time>=p.contract.deadline){
-    toast(failContract());
+    toast('Mission failed: time ran out. '+failContract());
     save();
   }
 }

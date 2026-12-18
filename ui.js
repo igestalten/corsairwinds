@@ -118,6 +118,7 @@ function openPort(i){
     portNotice='You still need '+missing+' × '+goods[delivery.item]+' to complete the delivery.';
   }
   draw();sound('port');deliver();
+  portNotice=[portNotice,deliverSurvivors(i)].filter(Boolean).join(' · ');
   if(rankLevel()>=7&&trials[5].done(c)&&!c.seals.includes(i.id)){
     recordVisit(c.seals,i);
     portNotice=[portNotice,'Received the seal of '+i.name+' · '+c.seals.length+'/'+ports.length].filter(Boolean).join(' · ');
@@ -310,6 +311,12 @@ dialog.onclick=e=>{
     case 'land':resume();dock(islands[i]);break;
     case 'treasure':treasureView();break;
     case 'shore':showIsland();break;
+    case 'pearlstart':startPearlStory();break;
+    case 'pearlhunt':launchPearlHunt();break;
+    case 'pearlcove':showPearlCove();break;
+    case 'pearlretire':retireInTheCove();break;
+    case 'distressboard':resolveDistress(true);break;
+    case 'distressskip':resolveDistress(false);break;
     case 'dig':digTreasure();break;
     case 'explore':exploreSite();break;
     case 'fragment':buyPiece();break;
@@ -339,12 +346,14 @@ function atShip(a){
 }
 ocean.onpointermove=e=>{
   const a=pointAt(e);hoveredIsland=e.pointerType==='touch'?null:islandAt(a);
-  ocean.style.cursor=hoveredIsland||atPort(a)||atShip(a)||atLoot(a)?'pointer':'crosshair';
+  ocean.style.cursor=hoveredIsland||atPort(a)||atShip(a)||atLoot(a)||distressAt(a)?'pointer':'crosshair';
 };
 ocean.onpointerleave=()=>{hoveredIsland=null};
 ocean.onclick=e=>{
   const a=pointAt(e),port=atPort(a)||islandAt(a),enemy=atShip(a),loot=atLoot(a);
-  if(loot&&!enemy)sailTo(loot);
+  const distress=distressAt(a);
+  if(distress)sailTo(distress,distress);
+  else if(loot&&!enemy)sailTo(loot);
   else if(enemy?.type==='merchant')confirmRaid(enemy);
   else if(enemy)sailTo(enemy,null,enemy);
   else if(port)dock(port);
@@ -389,7 +398,7 @@ function jobsView(){
   const title=port.major?'Governor '+port.governor:port.bar;
   let html='<div class="governor">'+img(port.major?'governor':'tavern')+'<div><small>'+title+'</small><h2>'+
     (job?'Active Contract':!list.length?'No Contracts':list.length===1?'Available Contract':'Available Contracts')+'</h2></div></div>';
-  html+=strangerOffer();
+  html+=mermaidOffer()+strangerOffer();
   if(job){
     html+='<div class="assignment"><small>'+jobTitles[job.kind]+' from '+ports[job.from].name+'</small>'+
       '<p>'+jobDescription(job)+'</p><b>'+jobReward(job)+'</b></div>';
@@ -411,7 +420,7 @@ function jobsView(){
 }
 function jobLog(){
   const j=player.contract;
-  show('logbook',jobTitles[j.kind],'<h2>'+ports[j.from].name+' · '+jobGoal(j)+'</h2><p>'+jobDescription(j)+'</p>'+
+  show('logbook',jobTitles[j.kind],'<h2>'+ports[j.from].name+' · '+jobGoal(j)+'</h2><p>'+jobDescription(j)+'</p>'+seaStoryJournal()+
     '<p><b>'+jobReward(j)+'</b></p><div class="stack">'+(j.kind==='bounty'?primary('View Search Area','map'):'')+
     button('Rank Challenges','story')+'</div>','map');
 }
@@ -429,5 +438,6 @@ function confirmRaid(s){
   show('raid','Merchant Ship','<p>A merchant ship, Captain! Shall we take her?</p><div class="spread">'+primary('Spare','close')+button('Attack','raid-'+s.id)+'</div>','ship');
 }
 
-if(['choice','retired'].includes(player.career.stage))homecoming();
+if(seaStoryTestMode)startSeaStoryTest(seaStoryTestMode);
+else if(['choice','retired'].includes(player.career.stage))homecoming();
 else if(!player.introSeen)welcomeScreen();

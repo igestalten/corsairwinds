@@ -96,7 +96,7 @@ function quest(){
     const label=done?'✓ Complete':locked?ranks[n][0]+' reputation':t.goal(c);
     return '<li class="'+(done?'done':locked?'locked':'active')+'"><b>'+(n+1)+' · '+ranks[n][1]+'</b><span>'+label+'</span></li>';
   }).join('');
-  show('quest',title,'<h2>'+goal+'</h2><p>'+detail+'</p><small>Rank Challenges · '+trials.filter(t=>t.done(c)).length+'/7</small>'+
+  show('quest',title,'<h2>'+goal+'</h2><p>'+detail+'</p>'+seaStoryJournal()+'<small>Rank Challenges · '+trials.filter(t=>t.done(c)).length+'/7</small>'+
     '<ol class="trials">'+rows+'</ol><div class="stack">'+action+'</div>','captain');
 }
 function victory(){
@@ -106,14 +106,17 @@ function victory(){
 }
 function homecoming(){
   const p=player,c=p.career,retired=c.stage==='retired';
-  const title=retired?'Retired Admiral':'Legend of the Seas';
-  const caption=retired?'Your ship lies at anchor off Port Sol. Your crew still tells tales of your voyages.':
+  const island=retired&&c.ending==='island';
+  const title=island?'A Quiet Shore':retired?'Retired Admiral':'Legend of the Seas';
+  const caption=island?'Your crew sailed on with your blessing. You wake to the tide in a cove no chart can find.':retired?'Your ship lies at anchor off Port Sol. Your crew still tells tales of your voyages.':
     c.stage==='choice'?'':'The five ports are safe. Will you drop anchor at Port Sol one last time?';
   const stats=[['Day',1+Math.floor(p.time/60)],['Victories',p.kills],['Contracts',p.completed],['Treasures',p.exploration.treasures],['Reputation',p.fame],['Gold',p.gold]];
   const actions=retired?
     primary('New Voyage','confirm'):
     button('Retire','retire')+primary('Keep Sailing','continue');
-  show('finale',title,'<img class="sunset" src="admiral.png" alt="The admiral looks out at his ship off Port Sol at sunset.">'+
+  const picture=island?'island-ending.png':'admiral.png';
+  const pictureAlt=island?'The captain rests in a hammock between palms above a quiet beach.':'The admiral looks out at his ship off Port Sol at sunset.';
+  show('finale',title,'<img class="sunset" src="'+picture+'" alt="'+pictureAlt+'">'+
     '<small>'+(retired?'The End':'Admiral · All seven rank challenges complete')+'</small><h1>'+title+'</h1>'+(caption?'<p>'+caption+'</p>':'')+
     '<div class="tally">'+stats.map(([label,value])=>'<div><small>'+label+'</small><b>'+value.toLocaleString('en-US')+'</b></div>').join('')+'</div>'+
     '<div class="decisions">'+actions+'</div>');

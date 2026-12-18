@@ -3,8 +3,12 @@ const ocean=$('ocean'),ctx=ocean.getContext('2d');
 const clamp=(x,a,b)=>Math.max(a,Math.min(x,b));
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 // Beta: Bei inkompatiblen Änderungen die Version im Speicherschlüssel erhöhen.
-const testCorsairMode=new URLSearchParams(location.search).get('test')==='corsair';
-const saveKey=testCorsairMode?'kaperwind.test-corsair':'kaperwind.v1';
+const testMode=new URLSearchParams(location.search).get('test');
+const testCorsairMode=testMode==='corsair';
+const seaStoryTestModes=['pearl-start','pearl-hunt','pearl-ending','distress-rescue','distress-cargo','distress-ambush'];
+const isLocal=['localhost','127.0.0.1','[::1]'].includes(location.hostname);
+const seaStoryTestMode=isLocal&&seaStoryTestModes.includes(testMode)?testMode:null;
+const saveKey=seaStoryTestMode?'kaperwind.test-sea-stories':testCorsairMode?'kaperwind.test-corsair':'kaperwind.v1';
 if(testCorsairMode){
   const cleanUrl=new URL(location.href);
   cleanUrl.searchParams.delete('test');
@@ -42,7 +46,7 @@ function shipStats(type=player.shipType,levels=player.level){
     speed:baseSpeed+t.speed+levels[1]*sailBoost,damage:20+t.damage+levels[0]*10};
 }
 function currentHull(){return shipStats()}
-function enemyHull(rank=1){
+function enemyHull(rank=1,{strongest=false}={}){
   let galleonChance=0,brigChance=0;
   if(rank>=7){
     galleonChance=35;
@@ -54,7 +58,7 @@ function enemyHull(rank=1){
     galleonChance=5;
     brigChance=20;
   }
-  const roll=Math.random()*100;
+  const roll=strongest?0:Math.random()*100;
   const shipClass=roll<galleonChance?2:roll<galleonChance+brigChance?1:0;
   return {shipClass,shipRefit:clamp(Math.floor((rank-1)/2),0,2)};
 }
@@ -93,6 +97,7 @@ function corsairTestSave(){
   return p;
 }
 function loadGame(){
+  if(seaStoryTestMode)return newGame();
   if(testCorsairMode){
     localStorage.removeItem(saveKey);
     return corsairTestSave();
@@ -221,7 +226,8 @@ function pathTo(a,b){
 }
 function stop(){route=[];target=destination=null}
 function arrive(place){
-  if(place.islet)openIsland(place);
+  if(place.distress)showDistress(place);
+  else if(place.islet)openIsland(place);
   else openPort(place);
 }
 function sailTo(point,port=null,enemy=null){
@@ -237,7 +243,8 @@ function sailTo(point,port=null,enemy=null){
 function nearestPort(list=ports){
   return list.reduce((a,b)=>dist(player,a.dock)<=dist(player,b.dock)?a:b);
 }
-function dock(port=nearShore()||nearestPort()){
+function dock(port=nearbyDistress()||nearShore()||nearestPort()){
+  if(port.distress)return showDistress(port);
   sailTo(port.dock,port);
 }
 function move(obj,x,y,ds,onRoute=false){
@@ -391,7 +398,7 @@ function collectLoot(){
 }
 function sink(ship){
   const boss=ship.type==='boss',merchant=ship.type==='merchant';
-  ship.respawn=boss||ship.type==='bounty'?-1:46;
+  ship.respawn=boss||ship.type==='bounty'||ship.storyShip?-1:46;
   if(ship===target)stop();
   burst(ship.x,ship.y,42);
   if(!merchant){
@@ -399,7 +406,9 @@ function sink(ship){
     if(rankLevel()>=5&&!boss)player.career.pirates++;
   }
   let message;
-  if(ship.type==='guard'){
+  if(ship.storyShip==='pearl'){
+    message=pearlRecovered();
+  }else if(ship.type==='guard'){
     message=guardDefeated();
   }else if(ship.type==='bounty'){
     message=finishContract();
@@ -429,10 +438,12 @@ function simulate(dt){
   checkPassage();
   seaEncounter(dt,oldX,oldY);
   if(screenMode)return;
+  updateSeaStories();
   for(const s of p.ships){
+    const ambush=s.storyShip==='ambush';
     if(!s.respawn&&hostile(s)){
-      const strength=pirateStrength(s.type,rankLevel(),s.shipClass??0,s.shipRefit??0);
-      if(strength>s.max||(s.type==='enemy'&&strength<s.max)){
+      const strength=pirateStrength(ambush?'bounty':s.type,rankLevel(),s.shipClass??0,s.shipRefit??0);
+      if(strength>s.max||(s.type==='enemy'&&!s.storyShip&&strength<s.max)){
         s.hp=Math.ceil(s.hp*strength/s.max);
         s.max=strength;
       }
@@ -445,7 +456,7 @@ function simulate(dt){
       }
       continue;
     }
-    const d=dist(s,p),boss=s.type==='boss',wanted=s.type==='bounty'||s.type==='guard',range=boss?165:wanted?150:129;
+    const d=dist(s,p),boss=s.type==='boss',wanted=ambush||s.type==='bounty'||s.type==='guard',range=boss?165:wanted?150:129;
     const close=hostile(s)&&d<(boss?205:wanted?177:153)&&clearPath(s,p);
     s.moving=false;
     if(close){
@@ -496,7 +507,7 @@ function artImage(kind){
   const image=new Image();image.src=art[kind].toDataURL();image.alt='';return image;
 }
 function drawShip(s){
-  const main=s===player,kind=main?'player':s.type;
+  const main=s===player,kind=main?'player':s.storyShip==='pearl'?'bounty':s.type;
   const shipClass=main?player.shipType:(s.shipClass??0);
   const size=(main?.84:kind==='boss'?1.04:kind==='guard'?.94:kind==='bounty'?.82:kind==='merchant'?.48:.59)*(1+shipClass*.12);
   const x=round(s.x),y=round(s.y);
@@ -625,8 +636,13 @@ function draw(){
   }
   for(const e of effects)if(e.type==='wake')pixel(e.t<.3?'#4ed5fa77':'#a7f9ff',e.x,e.y+sin(e.t*9+e.x)*4,4,1);
   if(player.hazard)drawHazard(player.hazard);
-  for(const s of [...player.ships,player].sort((a,b)=>a.y-b.y))if(!s.respawn)drawShip(s);
-  for(const s of player.ships)if(s.type==='bounty'||s.type==='guard'){
+  const distress=activeDistress();
+  const vessels=distress?[...player.ships,player,distress]:[...player.ships,player];
+  for(const s of vessels.sort((a,b)=>a.y-b.y)){
+    if(s.distress)drawDistress(s);
+    else if(!s.respawn)drawShip(s);
+  }
+  for(const s of player.ships)if(!s.respawn&&(s.type==='bounty'||s.type==='guard'||s.storyShip==='pearl')){
     ctx.font='bold 10px Georgia';ctx.textAlign='center';ctx.lineWidth=3;
     ctx.strokeStyle='#191030';ctx.fillStyle='#ffde9a';
     const top=s.y-(s.type==='guard'?76:66);

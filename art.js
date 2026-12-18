@@ -117,7 +117,7 @@ const art={};
 for(const name of ['logo','gold','crate','heart','sun','anchor','map','cannon','ship','coffee','rum','silk','gem'])art[name]=sprite(name);
 function shipSprite(kind,frame,shipClass=0,stage=0){
   const g=surface(86,78),{box:b,line:l,poly:p,oval:o}=painter(g);
-  const hostile=kind==='enemy'||kind==='boss'||kind==='bounty'||kind==='guard', merchant=kind==='merchant';
+  const hostile=kind==='enemy'||kind==='boss'||kind==='bounty'||kind==='guard', distress=kind==='distress',merchant=kind==='merchant'||distress;
   const rope='#392634', wood='#a54b21',tan='#ed9437';
   const hullWidth=[.78,.94,1.1][shipClass],hullHeight=[.82,.96,1.08][shipClass];
   g.translate(43,39);g.scale(hullWidth,hullHeight);g.translate(-43,-39);
@@ -136,10 +136,23 @@ function shipSprite(kind,frame,shipClass=0,stage=0){
     l(rope,12,57,44,59,2);
     p(rim,47,29,70,58,47,61);p(shadow,48,32,68,57,48,59);
     p(cloth,49,35,65,56,49,57);p(light,50,38,61,54,50,55);
+    if(distress){
+      // Missing sections of canvas, snapped yard and red distress pennant.
+      g.globalCompositeOperation='destination-out';
+      p(bone,11,45,24,44,21,50,29,53,25,60,10,60);
+      p(bone,57,38,72,48,74,60,63,59,61,53,55,49,60,47);
+      g.globalCompositeOperation='source-over';
+      l(rope,18,40,4,36,2);l(tan,18,39,4,35);
+      b(ink,43,9,3,14);b(tan,44,9,1,14);
+      const flap=round(sin(frame*PI/2)*2);
+      p('#681827',46,9,73,11+flap,67,16+flap,72,20+flap,46,19);
+      p('#ff513f',46,10,70,12+flap,65,16+flap,69,18+flap,46,17);
+      b(bone,50,12,4,3);
+    }
     if(!merchant){
       g.save();g.translate(31,43);g.scale(.67,.67);skull(g,0,0);g.restore();
     }
-    for(let i=0;i<15;i++)b(merchant?'#137578':ink,43-i,17+sin(frame*PI/2+i*.4),1,7-(i>11?2:0));
+    for(let i=0;i<15;i++)if(!distress)b(merchant?'#137578':ink,43-i,17+sin(frame*PI/2+i*.4),1,7-(i>11?2:0));
     if(!merchant){o(bone,36,20,2,2);b(ink,35,20,3)}
     l(rope,58,64,74,57,2);l(tan,58,64,74,57);
     p(ink,14,60,26,61,31,64,55,64,70,60,63,69,55,74,25,74,17,70);
@@ -220,6 +233,7 @@ function shipSprite(kind,frame,shipClass=0,stage=0){
 const fleet={};
 for(const type of ['player','enemy','merchant','boss','bounty','guard'])
   fleet[type]=[0,1,2].map(shipClass=>[0,1,2].map(stage=>[0,1,2,3].map(frame=>shipSprite(type,frame,shipClass,stage))));
+const distressFleet=[0,1,2,3].map(frame=>shipSprite('distress',frame));
 function portrait(){
   const g=surface(44,44),{box:b,line:l,oval:o,poly:p}=painter(g);
   const skin='#e99150',light='#ffca79',red='#cc3222',hair='#55241e';
